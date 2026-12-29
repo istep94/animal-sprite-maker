@@ -8,7 +8,7 @@ export const SIZES = [32, 48, 64, 96, 128, 256];
 const EYES = { small: [1, 1, 1, 1, 2, 5], medium: [1, 2, 2, 3, 4, 8], big: [2, 3, 3, 4, 6, 11] };      // side of the eye in pixels for an animal of each size
 /** A large animal is shot coarser, otherwise there are sixteen times more samples and the app freezes; the outline of the largest one is twice as thick. */
 const grain = (size) => ({ ss: size > 160 ? 2 : size > 110 ? 3 : 4, line: size > 160 ? 2 : 1, reach: size > 160 ? 3 : size > 110 ? 2 : 1, crumb: size > 160 ? 12 : size > 110 ? 5 : 0 });
-export const PITCH = { side: .12, three: .5, top: 1 }, FPS = { 4: 5, 6: 8, 8: 10, 12: 15 }, yaw = (side) => side * Math.PI / 4;
+export const PITCH = { side: .12, three: .5, top: 1 }, FPS = { 4: 5, 6: 8, 8: 10, 12: 15 }, QUICK = .02, yaw = (side) => side * Math.PI / 4;      // no frame is shorter than QUICK: a GIF can't show it, and neither can most screens
 const breath = () => new Promise((ok) => { setTimeout(ok); });
 
 export function createSprites(stage, { stand, eye, gaze = 1, calm = [] }) {
@@ -25,7 +25,7 @@ export function createSprites(stage, { stand, eye, gaze = 1, calm = [] }) {
   function frames(item, detail) {
     if (item.steps) return stage.poser.chain(item.steps, FPS[detail]);
     const long = stage.poser.long(item.id), rare = calm.includes(item.id) ? .4 : 1;
-    return stage.poser.single(item.id, item.loop && long < 1.6 ? detail : Math.max(4, Math.round(long * FPS[detail] * rare)), item.loop);
+    return stage.poser.single(item.id, item.loop && long < 1.6 ? Math.min(detail, Math.max(4, Math.floor(long / QUICK))) : Math.max(4, Math.round(long * FPS[detail] * rare)), item.loop);
   }
   const brush = (ss = fine.ss) => ({ line: look.line ? fine.line : 0, eye: Math.round(EYES[look.eyes][SIZES.indexOf(look.size)] * gaze), least: Math.max(3, 3 * (look.size * ss / 256) ** 2) });
   const cells = (shot) => toCells(shot, palette, look.dither, fine);

@@ -14,13 +14,13 @@ const stages = new Map(), bytes = async (blob) => { const r = new FileReader(); 
 const LOOK = { size: 64, view: 'three', colors: 6, line: true, shadow: false, eyes: 'big' };
 async function open(id) {
   const a = ANIMALS.find((x) => x.id === id);
-  if (!stages.has(id)) stages.set(id, { stage: await createStage(`/models/${id}.glb`, { gear: a.gear.map(([m]) => m), worn: a.worn, stand: a.stand, coats: a.inside ? {} : Object.fromEntries(a.coats.map((c) => [c, `/models/${id}-${c}.png`])) }), ...await (await fetch(`/models/${id}.json`)).json() });
+  if (!stages.has(id)) stages.set(id, { stage: await createStage(`/models/${id}.glb`, { gear: a.gear.map(([m]) => m), worn: a.worn, stand: a.stand, beats: a.beats, cut: a.cut, coats: a.inside ? {} : Object.fromEntries(a.coats.map((c) => [c, `/models/${id}-${c}.png`])) }), ...await (await fetch(`/models/${id}.json`)).json() });
   return { a, base: { ...LOOK, ...(a.colors && { colors: a.colors }), gear: a.worn ?? [], head: a.head }, ...stages.get(id) };
 }
 /** Generate the image, description and .aseprite files with the same code as the app. Also count pixels on the frame edge. */
 window.make = async ({ id, coat, items, detail = 8, sides = [0, 1, 2, 3, 4, 5, 6, 7], look = {}, dry }) => {
   const { a, base, stage, clips } = await open(id), sprites = createSprites(stage, a), only = PALETTES[look.palette]?.colors ?? null, full = { ...base, ...look, only }; await stage.coat(coat ?? a.coats[0]);
-  const { colors } = sprites.set(full), steps = createSteps(stage, a.paws, clips), geared = full.gear.length > 0;
+  const { colors } = sprites.set(full), steps = createSteps(stage, a.paws, clips, a.aloft), geared = full.gear.length > 0;
   const list = (items ?? clips.map((c) => c.name)).map((n) => { const c = clips.find((x) => x.name === n), chain = a.chains.find((x) => x.id === n); return c ? { id: n, loop: c.loop, speed: c.speed } : { ...chain, loop: false }; });
   const art = await compose({ sprites, steps, items: list, detail, sides, colors, only, title: a.title, extra: a.extra, geared, layers: true }), { w, h, frames } = art, edge = new Set(); let torn = 0;
   for (const t of art.tags) for (let i = t.from; i <= t.to; i++) { const f = frames[i]; for (let k = 0; k < f.px.length; k++) { if (f.px[k] || f.shadow?.[k]) { const x = k % w, y = Math.floor(k / w); if (!x || !y || x === w - 1 || y === h - 1) edge.add(t.name); } if (geared && (f.gear[k] || f.body[k]) !== f.px[k]) torn++; } }

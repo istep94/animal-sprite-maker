@@ -34,7 +34,7 @@ const any = (list) => list[Math.floor(Math.random() * list.length)], EIGHT = [0,
 
 // What the visitor chose. Shared things are in state, those of each animal in state.own[animal]: coat, gear, head, animation, ticks and colors. The visitor's own model is not remembered: the file stays with them.
 const kept = recall(), was = kept.look ?? {};
-const state = { animal: oneOf(kept.animal, ANIMALS.map((a) => a.id), ANIMALS[0].id), detail: oneOf(kept.detail, OPTIONS.detail, DETAIL), side: oneOf(kept.side, EIGHT, 7), all: kept.all === true, sides: oneOf(kept.sides, [1, 4, 8], 8), what: 'picked', kind: oneOf(kept.kind, Object.keys(KINDS), 'godot'), ground: oneOf(kept.ground, GROUND_NAMES, 'grass'), color: isColor(kept.color) ? kept.color : '#5b6ee1', more: typeof kept.more === 'boolean' ? kept.more : undefined, opened: kept.opened === true, folded: new Set(someOf(kept.folded, MOVE_GROUPS, [])), zoom: kept.zoom > 0 && kept.zoom < 20 ? kept.zoom : 1, own: kept.own && typeof kept.own === 'object' ? kept.own : {}, swatch: someOf(kept.swatch, { includes: isColor }, []),
+const state = { animal: oneOf(kept.animal, ANIMALS.map((a) => a.id), ANIMALS[0].id), detail: oneOf(kept.detail, OPTIONS.detail, DETAIL), side: oneOf(kept.side, EIGHT, 7), all: kept.all === true, sides: oneOf(kept.sides, [1, 4, 8], 8), what: 'picked', kind: oneOf(kept.kind, Object.keys(KINDS), 'godot'), ground: oneOf(kept.ground, GROUND_NAMES, 'grass'), dry: oneOf(kept.dry, GROUND_NAMES, null), wet: oneOf(kept.wet, GROUND_NAMES, null), color: isColor(kept.color) ? kept.color : '#5b6ee1', more: typeof kept.more === 'boolean' ? kept.more : undefined, opened: kept.opened === true, folded: new Set(someOf(kept.folded, MOVE_GROUPS, [])), zoom: kept.zoom > 0 && kept.zoom < 20 ? kept.zoom : 1, own: kept.own && typeof kept.own === 'object' ? kept.own : {}, swatch: someOf(kept.swatch, { includes: isColor }, []),
   look: { size: oneOf(was.size, OPTIONS.size, LOOK.size), view: oneOf(was.view, OPTIONS.view, LOOK.view), eyes: oneOf(was.eyes, OPTIONS.eyes, LOOK.eyes), colors: Math.min(10, Math.max(2, Math.round(was.colors) || LOOK.colors)), line: was.line !== false, shadow: was.shadow !== false, dither: was.dither === true, palette: oneOf(was.palette, PALETTE_NAMES, LOOK.palette) } };
 let styled = 0;                             // how many times the look has changed: it tells when a camera tilt is no longer needed
 let animal, mine, stage, sprites, steps, palette, library, items, item, coat, picked, own = null, land = null, ours = state.animal, turn = 0, called = 0;
@@ -123,15 +123,20 @@ async function choose(id, next) {
   animal = a; ({ stage, items } = got); state.animal = id; if (!animal.own) ours = id; mine = ownOf(animal, items); Object.assign(mine, next?.(got)); ({ coat } = mine); picked = new Set(mine.picked); item = items.find((i) => i.id === mine.item);
   sprites = createSprites(stage, animal); steps = got.steps; await stage.coat(coat); if (me !== called) return false;
   $('name').textContent = animal.title; if (animal.own) $('face').replaceChildren(lines(CUBE)); else { $('face').replaceChildren(); $('face').style.backgroundImage = `url(faces/${id}.png)`; } $('face').classList.toggle('cube', Boolean(animal.own));
-  looks.fill({ animal, dots: FACES.dots[id], coat, look: look(), detail: state.detail, more: state.more }); library?.close(); library = null; field.sleep(chasing.on); $('chase').hidden = !able(); if ($('chase').hidden) chasing(false); restyle();
+  looks.fill({ animal, dots: FACES.dots[id], coat, look: look(), detail: state.detail, more: state.more }); library?.close(); library = null; field.sleep(chasing.on); $('chase').hidden = !able(); if ($('chase').hidden) chasing(false); restyle(); flood();
   moves.fill(items, mine.picked, frames, animal.own); moves.show(item); keep(); return true;
+}
+/** A fish comes with water under it, and the next animal gets the previous background back. A background picked by hand in between stays. */
+function flood() {
+  const { home } = animal, was = state.ground; if (home && !state.dry) { state.dry = was; state.ground = home; } else if (!home && state.dry) { if (was === state.wet) state.ground = state.dry; state.dry = null; }
+  state.wet = home ?? null; if (state.ground !== was) lay();
 }
 /** A model is loaded once and stays. */
 function fetched(a) { const id = a.own ? 'own' : a.id; if (!ready.has(id)) ready.set(id, load(a).catch((e) => { ready.delete(id); throw e; })); return ready.get(id); }
 async function load(a) {
   const coats = a.inside ? {} : Object.fromEntries(a.coats.map((c) => [c, `models/${a.id}-${c}.png`]));
-  const [facts, made] = await Promise.all([fetch(`models/${a.id}.json`).then((r) => r.json()), createStage(`models/${a.id}.glb`, { gear: a.gear.map(([m]) => m), worn: a.worn, stand: a.stand, coats })]);
-  return { stage: made, steps: createSteps(made, a.paws, facts.clips), items: [...a.chains.map((c) => ({ ...c, loop: false })), ...facts.clips.map((c) => ({ id: c.name, title: spaced(c.name), loop: c.loop, speed: c.speed }))] };
+  const [facts, made] = await Promise.all([fetch(`models/${a.id}.json`).then((r) => r.json()), createStage(`models/${a.id}.glb`, { gear: a.gear.map(([m]) => m), worn: a.worn, stand: a.stand, beats: a.beats, cut: a.cut, coats })]);
+  return { stage: made, steps: createSteps(made, a.paws, facts.clips, a.aloft), items: [...a.chains.map((c) => ({ ...c, loop: false })), ...facts.clips.map((c) => ({ id: c.name, title: spaced(c.name), loop: c.loop, speed: c.speed }))] };
 }
 const fail = (e) => { console.error(e); wait('Couldn\'t start 3D. Try another browser or turn on hardware acceleration.'); };
 

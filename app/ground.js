@@ -1,8 +1,8 @@
-// The ground under the animal: four ready ones, a custom color and a transparent checkerboard. Draws a seamless piece of any size.
+// The ground under the animal: five ready ones, a custom color and a transparent checkerboard. Draws a seamless piece of any size.
 import { DIM, NIGHT } from './palette.js';
 import { snap } from './limit.js';
-const KINDS = { grass: ['#7c9862', '#6d8a55', '#8eab70', '#9cc3d9'], sand: ['#d3b27c', '#c29f68', '#e2c593', '#a9cfe0'], snow: ['#dfe8ee', '#c9d6e0', '#f6fafc', '#a8bfd4'], night: ['#2f3a4c', '#273142', '#3c4a60', '#161c2b'] };
-const DUST = { grass: '#c9d3a4', sand: '#f7e6c4', snow: '#ffffff', night: '#7f90ad', clear: '#a9aaa7' };
+const KINDS = { grass: ['#7c9862', '#6d8a55', '#8eab70', '#9cc3d9'], sand: ['#d3b27c', '#c29f68', '#e2c593', '#a9cfe0'], snow: ['#dfe8ee', '#c9d6e0', '#f6fafc', '#a8bfd4'], night: ['#2f3a4c', '#273142', '#3c4a60', '#161c2b'], water: ['#5a93ab', '#4d849d', '#7fb4c6', '#b3d8e4'] };
+const DUST = { grass: '#c9d3a4', sand: '#f7e6c4', snow: '#ffffff', night: '#7f90ad', water: '#e6f4f8', clear: '#a9aaa7' };
 export const GROUNDS = Object.entries(KINDS).map(([name, [base]]) => [name, base]);
 export const TILE = 128;
 const rgb = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), hex = (c) => `#${c.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('')}`, shift = (s, by) => hex(rgb(s).map((c) => c + by));

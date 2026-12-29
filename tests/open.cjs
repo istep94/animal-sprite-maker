@@ -11,7 +11,7 @@ exports.start = async ({ bars } = {}) => {
     await before?.(p); await p.goto(server.address); await ready(p); if (!tip) { await p.waitForTimeout(50); if (await p.locator('#hello').isVisible()) await p.click('#hello button'); } return p;
   };
   /** Select an animal: open the model picker and click the portrait. */
-  const animal = async (p, id) => { await p.click('#model'); await p.click(`#animals button[value=${id}]`); await p.waitForFunction((i) => document.getElementById('name').textContent.toLowerCase() === i, id); await ready(p); };
+  const animal = async (p, id) => { await p.click('#model'); await p.click(`#animals button[value=${id}]`); await p.waitForFunction((i) => document.getElementById('name').textContent.toLowerCase().replace(' ', '_') === i, id); await ready(p); };
   /** Save a file through the save window and return the download; promised is what the window said would be in it. */
   const save = async (p, kind) => { await p.click('#export'); await p.click(`#saver .kinds [value=${kind}]`); const promised = await p.textContent('#saver .sum'), [d] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), p.click('#save')]); await p.waitForFunction((n) => document.querySelector('.said').textContent === `Saved ${n}`, d.suggestedFilename()); await p.keyboard.press('Escape'); return Object.assign(d, { promised }); };
   /** Turn the animal until it faces this way: 0 looks down, then clockwise by eighths. */

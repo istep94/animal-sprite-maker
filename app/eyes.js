@@ -36,8 +36,8 @@ export function eyes(list, loop, ink, big, least = LEAST) {
     // A narrow face from the front: large eyes would merge into glasses, so there they are one pixel smaller and at least a pixel apart.
     const tight = big > 2 && shown[0] && shown[1] && Math.abs(spots[0].x - spots[1].x) < big + 2 && Math.abs(spots[0].y - spots[1].y) < big, size = tight ? big - 1 : big, at = spots.map((s) => s && Math.round(s.x - size / 2));
     if (tight) { const [l, r] = at[0] <= at[1] ? [0, 1] : [1, 0]; for (let turn = 0; at[r] - at[l] < size + 1; turn++) if (turn % 2) at[l]--; else at[r]++; }
-    // Squinting or barely in sight: only a couple of samples of the eye are left, and they come and go from frame to frame. In a short loop the average decides, otherwise the animal would blink at every step.
-    const lidded = (e) => { const usual = mean(i, e, open); if (short && usual < 2 * least) return usual < .6 * least && mean(i, e, any) - usual >= least; return f.open[e] < least && f.lid[e] >= least && !(usual >= .6 * least && f.open[e] >= usual / 2); };
+    // Squinting or barely in sight: only a couple of samples of the eye are left, and they come and go from frame to frame. In a short loop the average decides, otherwise the animal would blink at every step. An eye that is open in most frames and vanishes together with its lid is behind a horn or an ear, that is not a blink either.
+    const lidded = (e) => { const usual = mean(i, e, open); if (short && usual < 2 * least) return usual < .6 * least && mean(i, e, any) - usual >= least; if (short && any(f, e) < mean(i, e, any) / 2) return false; return f.open[e] < least && f.lid[e] >= least && !(usual >= .6 * least && f.open[e] >= usual / 2); };
     const shut = (e) => lidded(e) && (!shown[1 - e] || lidded(1 - e));      // in a turn only the lid of the far eye is visible: both eyes blink together, so it is open
     spots.forEach((s, e) => {
       if (!shown[e]) return;

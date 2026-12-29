@@ -4,7 +4,7 @@ Turn animated 3D models into pixel art sprites in your browser. You don't need a
 
 ![Picking an animal, changing its coat, size and palette, and saving an Aseprite file](docs/window.gif)
 
-The version on itch.io comes with 31 animals.
+The version on itch.io comes with 54 animals.
 
 https://istep94.itch.io/animal-sprite-maker
 

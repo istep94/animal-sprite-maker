@@ -17,13 +17,14 @@ function spans(down, loop, gap) {
   return list.map((r) => ({ from: (at(r.start + n)) % n, long: r.end - r.start }));
 }
 
-/** clips: [{ name, loop, speed }], paws: { FL: bone name, … } */
-export function createSteps(stage, paws, clips) {
+/** clips: [{ name, loop, speed }], paws: { FL: bone name, … }, aloft - animations in the air or in water, where nothing lands on the ground */
+export function createSteps(stage, paws, clips, aloft = []) {
   const names = Object.keys(paws), feet = stage.soles(Object.values(paws)), facts = new Map(clips.map((c) => [c.name, c])), known = new Map();
 
   /** Paw contacts for one animation as [{ paw, time, at }]. at is the paw position in meters. */
   function contacts(name) {
     if (known.has(name)) return known.get(name);
+    if (aloft.includes(name)) return [];
     const { loop, speed = 0 } = facts.get(name), long = stage.poser.long(name), n = Math.max(48, Math.ceil(long * 60)), dt = long / (loop ? n : n - 1), found = [];
     const track = Array.from({ length: n }, (_, i) => { stage.poser.show([[name, dt * i, 1]]); return feet(); });
     names.forEach((paw, p) => {

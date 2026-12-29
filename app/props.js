@@ -1,13 +1,15 @@
-// What stands on the ground in the butterfly chase: bushes, stones, flowers, cacti and firs in pixels. The place of each comes from its ground cell, so the world has no edge and is always the same.
+// What stands on the ground in the butterfly chase: bushes, stones, flowers, cacti, firs and lilies in pixels. The place of each comes from its ground cell, so the world has no edge and is always the same.
 const SHAPES = {
   bush: ['....oooo......', '..oollllooo...', '.ollllmlllmo..', 'ollmllllmlmmo.', 'olllmllmlmmmdo', 'ommlmmmmmmmddo', 'odmmmmdmmmdddo', '.oddmdddddddo.', '..oooooooooo..'],
   stone: ['...oooo...', '.oollllOo.', 'olllmmmmdo', 'ommmmmmddo', 'odmmddddo.', '.oooooooo.'],
   flower: ['.ff..', 'fwff.', '.ff..', '..m..', '.mm..', '..m..'],
   cactus: ['...ooo...', '..olmdo..', '.oolmdo..', 'ololmdo.o', 'omolmdool', 'omolmdoom', 'ommlmdoom', '.oolmdmmo', '..olmdoo.', '..olmdo..', '..olmdo..', '..odddo..'],
+  lily: ['..oooo..', '.ollfwo.', 'ollmmffo', '.ommmmo.', '..oooo..'],
+  reed: ['.b....', '.b..b.', '.b..b.', '.m..b.', '.m.lm.', 'l.mlm.', '.lmlm.', '.lmmm.', '..mm..'],
   fir: ['.....o.....', '....owo....', '....olo....', '...owmmo...', '...olmdo...', '..owlmmdo..', '.oolmmddoo.', '...olmmdo..', '..owlmmmdo.', '.owlmmmmddo', 'ooommmdddoo', '...ooooo...', '....obo....', '....obo....'],
 };
 const GREEN = { o: '#26351f', d: '#3f5a33', m: '#54753f', l: '#74984f', f: '#f0a23c', w: '#fff6ea', b: '#5b3d28' }, GREY = { o: '#33363b', d: '#5d626b', m: '#7f858f', l: '#a9aeb6' }, SAND = { o: '#5b3f26', d: '#8a6239', m: '#a97d4c', l: '#cfa46b' }, COLD = { ...GREEN, d: '#2f5148', m: '#41695b', l: '#6b9484', w: '#f6fafc' }, DUSK = { o: '#10141f', d: '#1c2a33', m: '#28404a', l: '#3d5c62', f: '#8f9be0', w: '#dfe4ff' }, STONE = { o: '#10141f', d: '#30384a', m: '#475069', l: '#67718c' };
-const SETS = { grass: [['bush', GREEN], ['flower', GREEN], ['stone', GREY], ['bush', GREEN], ['flower', GREEN]], sand: [['cactus', GREEN], ['stone', SAND], ['stone', SAND]], snow: [['fir', COLD], ['stone', GREY], ['fir', COLD]], night: [['bush', DUSK], ['flower', DUSK], ['stone', STONE]], own: [['stone', GREY], ['bush', GREEN], ['flower', GREEN]], clear: [] };
+const SETS = { grass: [['bush', GREEN], ['flower', GREEN], ['stone', GREY], ['bush', GREEN], ['flower', GREEN]], sand: [['cactus', GREEN], ['stone', SAND], ['stone', SAND]], snow: [['fir', COLD], ['stone', GREY], ['fir', COLD]], water: [['lily', GREEN], ['reed', GREEN], ['lily', GREEN], ['stone', GREY]], night: [['bush', DUSK], ['flower', DUSK], ['stone', STONE]], own: [['stone', GREY], ['bush', GREEN], ['flower', GREEN]], clear: [] };
 const CELL = 64, pictures = new Map();
 
 function picture(name, inks, ink) {

@@ -10,6 +10,7 @@ const TALL = 8192;                         // height of the shared shot: frames 
 
 const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, preserveDrawingBuffer: true });
 renderer.setClearColor(0, 0);
+const SURFACE = [new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)], OPEN = [];      // what is hidden by water or earth is not drawn
 let spare = new Uint8Array(0);             // the last shots: new memory for every frame of a large animal costs more than reading it
 
 const LEFT = .6, RIGHT = 1, half = (name) => (sideOf(name) > 0 ? RIGHT : LEFT);      // left and right differ in the brightness of the tag
@@ -51,16 +52,16 @@ function dress(root, gear, back, far) {
       s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec3 mark; uniform vec4 back; uniform float far; varying vec4 vMark;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nfloat limb = step(.3, mark.r); vMark = vec4(limb, mark.gb, limb * (far == 0. ? step(back.w, dot((modelMatrix * vec4(transformed, 1.)).xyz, back.xyz)) : step(.8, mark.r) == step(0., far) ? 1. : 0.));');
       s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float gear; varying vec4 vMark;\nvoid main() {').replace('#include <opaque_fragment>', 'gl_FragColor = vec4(max(gear, step(.5, vMark.r) * (vMark.a > .5 ? 1. : .42)), vMark.gb, 1.);').replace('#include <colorspace_fragment>', '');
     };
-    shade.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', 'vec4 ground = modelMatrix * vec4(transformed, 1.); ground.y = 0.; gl_Position = projectionMatrix * viewMatrix * ground;'); };      // shadow: the same animal pressed flat to the ground
+    shade.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', 'vec4 ground = modelMatrix * vec4(transformed, 1.), mvPosition = viewMatrix * ground; ground.y = 0.; gl_Position = projectionMatrix * viewMatrix * ground;'); };      // shadow: the same animal pressed flat to the ground; mvPosition is where it was before that, so what is below the surface is cut off here too
     return { mesh, corners: corners(mesh), shade, color: new THREE.MeshBasicMaterial({ map: own.map, color: own.color, vertexColors: own.vertexColors, side: own.side, alphaTest: own.alphaTest || (own.transparent && own.map ? .5 : 0) }), normal: new THREE.MeshNormalMaterial({ side: own.side }), tag, isGear, map: own.map, swaps: mesh.userData.gltfExtensions?.KHR_materials_variants?.mappings };
   });
 }
 
 /** model - the address of a .glb or a model that is already read. worn - which gear is on from the start. coats - coats that are separate pictures: { name: address }. Coats inside the model are found by themselves. */
-export async function createStage(model, { gear = [], worn = [], stand, coats = {} }) {
+export async function createStage(model, { gear = [], worn = [], stand, beats, cut, coats = {} }) {
   const gltf = typeof model === 'string' ? await new GLTFLoader().loadAsync(model) : model, scene = new THREE.Scene(), root = gltf.scene;
   scene.add(root);
-  const back = { value: new THREE.Vector4() }, far = { value: 0 }, parts = dress(root, gear, back, far), poser = createPoser(root, gltf.animations), camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 200), v = new THREE.Vector3();
+  const back = { value: new THREE.Vector4() }, far = { value: 0 }, parts = dress(root, gear, back, far), poser = createPoser(root, gltf.animations, { beats, cut }), camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 200), v = new THREE.Vector3();
   let long = 0;                              // length of the standing animal, meters
   const trunk = new THREE.Vector3();
   const skull = parts.flatMap((p) => p.mesh.skeleton?.bones ?? []).find((b) => HEAD.test(b.name)), rest = skull?.scale.clone();
@@ -119,7 +120,8 @@ export async function createStage(model, { gear = [], worn = [], stand, coats = 
       for (const { mesh, corners: some } of parts) if (mesh.visible) for (let k = 0, n = exact ? mesh.geometry.attributes.position.count : some.length; k < n; k++) {
         const i = exact ? k : some[k];
         mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld);
-        for (const e of views) { side = Math.max(side, Math.abs(e[0] * v.x + e[4] * v.y + e[8] * v.z)); const flat = e[1] * v.x + e[9] * v.z, y = flat + e[5] * v.y; if (y > top) top = y; if (y < low) low = y; if (shadow && flat < low) low = flat; if (shadow && flat > top) top = flat; }
+        if (poser.cut && v.y < 0) v.y = 0;
+        for (const e of views) { side = Math.max(side, Math.abs(e[0] * v.x + e[4] * v.y + e[8] * v.z)); const flat = e[1] * v.x + e[9] * v.z, y = flat + e[5] * v.y; if (poser.cut && flat < low) low = flat; if (y > top) top = y; if (y < low) low = y; if (shadow && flat < low) low = flat; if (shadow && flat > top) top = flat; }
       }
     }
     return { side, top, low };
@@ -142,7 +144,7 @@ export async function createStage(model, { gear = [], worn = [], stand, coats = 
     renderer.setScissorTest(true); aim(yaw, pitch);
     Object.assign(camera, { left: -box.w / 2 / ppm, right: box.w / 2 / ppm, bottom: -box.foot / ppm, top: (box.h - box.foot) / ppm }); camera.updateProjectionMatrix();
     const shots = frames.map((frame, i) => {
-      poser.show(frame.parts); far.value = flank();
+      poser.show(frame.parts); far.value = flank(); renderer.clippingPlanes = poser.cut ? SURFACE : OPEN;
       kinds.forEach((kind, k) => { const y = (i * kinds.length + k) * H; renderer.setViewport(0, y, W, H); renderer.setScissor(0, y, W, H); for (const p of parts) p.mesh.material = p[kind]; renderer.render(scene, camera); });
       const eyes = balls.map((b) => { if (!b) return null; spot.setFromMatrixPosition(b.matrixWorld).applyMatrix4(camera.matrixWorldInverse); return { x: box.w / 2 + spot.x * ppm, y: box.h - box.foot - spot.y * ppm }; });      // eye positions in the frame, in pixels
       trunk.set(0, 0, 0); for (const b of limbs) trunk.addScaledVector(spot.setFromMatrixPosition(b.matrixWorld), 1 / limbs.length); trunk.applyMatrix4(camera.matrixWorldInverse);      // the center of the torso anchors the dithering pattern for shading

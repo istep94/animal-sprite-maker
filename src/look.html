@@ -1,0 +1,51 @@
+<!doctype html><meta charset="utf-8"><title>capture</title>
+<script type="importmap">{"imports":{"three":"/lib/three.module.js"}}</script>
+<script type="module">
+import { createStage } from '/stage.js';
+import { createSprites } from '/sprites.js';
+import { createSteps } from '/steps.js';
+import { compose } from '/export.js';
+import { aseprite } from '/files/aseprite.js';
+import { sheets } from '/files/sheet.js';
+import { hex } from '/controls.js';
+import { ANIMALS } from '/animals.js';
+import { PALETTES } from '/palettes.js';
+const stages = new Map(), bytes = async (blob) => { const r = new FileReader(); r.readAsDataURL(blob); await new Promise((ok) => { r.onload = ok; }); return r.result.split(',')[1]; };
+const LOOK = { size: 64, view: 'three', colors: 6, line: true, shadow: false, eyes: 'big' };
+async function open(id) {
+  const a = ANIMALS.find((x) => x.id === id);
+  if (!stages.has(id)) stages.set(id, { stage: await createStage(`/models/${id}.glb`, { gear: a.gear.map(([m]) => m), worn: a.worn, stand: a.stand, coats: a.inside ? {} : Object.fromEntries(a.coats.map((c) => [c, `/models/${id}-${c}.png`])) }), ...await (await fetch(`/models/${id}.json`)).json() });
+  return { a, base: { ...LOOK, ...(a.colors && { colors: a.colors }), gear: a.worn ?? [], head: a.head }, ...stages.get(id) };
+}
+/** Generate the image, description and .aseprite files with the same code as the app. Also count pixels on the frame edge. */
+window.make = async ({ id, coat, items, detail = 8, sides = [0, 1, 2, 3, 4, 5, 6, 7], look = {}, dry }) => {
+  const { a, base, stage, clips } = await open(id), sprites = createSprites(stage, a), only = PALETTES[look.palette]?.colors ?? null, full = { ...base, ...look, only }; await stage.coat(coat ?? a.coats[0]);
+  const { colors } = sprites.set(full), steps = createSteps(stage, a.paws, clips), geared = full.gear.length > 0;
+  const list = (items ?? clips.map((c) => c.name)).map((n) => { const c = clips.find((x) => x.name === n), chain = a.chains.find((x) => x.id === n); return c ? { id: n, loop: c.loop, speed: c.speed } : { ...chain, loop: false }; });
+  const art = await compose({ sprites, steps, items: list, detail, sides, colors, only, title: a.title, extra: a.extra, geared, layers: true }), { w, h, frames } = art, edge = new Set(); let torn = 0;
+  for (const t of art.tags) for (let i = t.from; i <= t.to; i++) { const f = frames[i]; for (let k = 0; k < f.px.length; k++) { if (f.px[k] || f.shadow?.[k]) { const x = k % w, y = Math.floor(k / w); if (!x || !y || x === w - 1 || y === h - 1) edge.add(t.name); } if (geared && (f.gear[k] || f.body[k]) !== f.px[k]) torn++; } }
+  const facts = { edge: [...edge], torn, frames: frames.length, colors: art.colors.length, steps: art.tags.map((t) => [t.name, frames.slice(t.from, t.to + 1).map((f) => f.steps.map((s) => s.paw).join('+')).join(' ')]) };
+  if (dry) return facts;
+  const files = await sheets(art, id), [png, json] = [files[`${id}.png`], files[`${id}.json`]];
+  return { ...facts, png: await bytes(png), json: await json.text(), ase: await bytes(await aseprite(art)), w, h };
+};
+/** Frame bounds use the outermost vertices. Measure the error in pixels at the largest size by checking every vertex. More than one pixel means clipping. */
+window.slack = async (id, pitch) => {
+  const { set, gear } = ANIMALS.find((a) => a.id === id); await window.make({ id, items: [set[1]], sides: [6], look: { size: 96, gear: gear.map(([m]) => m) }, dry: true });
+  const { stage, clips } = stages.get(id), ppm = stage.scale(96, pitch), sides = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => i * Math.PI / 4), bad = [];
+  for (const c of clips) { const list = stage.poser.single(c.name, Math.max(4, Math.round(c.seconds * 5)), c.loop), a = stage.extent(list, sides, pitch, true), b = stage.extent(list, sides, pitch, true, true), miss = Math.max(b.side - a.side, b.top - a.top, a.low - b.low) * ppm; if (miss > 1) bad.push(`${c.name} ${miss.toFixed(1)}`); }
+  return bad;
+};
+/** Center of the animal in the frame. */
+const middle = (px, w) => { const xs = [], ys = []; px.forEach((k, n) => { if (k) { xs.push(n % w); ys.push(Math.floor(n / w)); } }); return [xs, ys].map((l) => (Math.min(...l) + Math.max(...l) + 1) / 2); };
+/** A three-quarter close-up of the head (whole - show a small, long animal in full at this size). The standing animation loops in a strip of frames. Use two colors per coat from the pack. If it lists only one, use the most prominent other color on the animal itself. */
+window.face = async (id) => {
+  const { a, base, stage, clips, dots } = await open(id), sprites = createSprites(stage, a), W = 28, H = 28, SIDE = 7, two = {};
+  for (const c of a.coats) { await stage.coat(c); const { paints, share } = sprites.set(base), [r, g, b] = [0, 2, 4].map((i) => parseInt(dots[c][0].slice(i, i + 2), 16)), seen = (i) => Math.hypot(paints[i][0] - r, paints[i][1] - g, paints[i][2] - b) * share[i] ** .7; two[c] = dots[c].length > 1 ? dots[c] : [dots[c][0], hex(paints[paints.map((_, i) => i).sort((x, y) => seen(y) - seen(x))[0]]).slice(1).toUpperCase()]; }
+  await stage.coat(a.coats[0]); const palette = sprites.set(a.whole ? { ...base, size: a.whole } : { ...base, view: 'side' }), idle = clips.find((c) => c.name === a.face), list = stage.poser.single(idle.name, 24, true), size = sprites.box(list, [SIDE]), frames = await sprites.draw(list, SIDE, size, { loop: true });
+  const c = document.createElement('canvas'); c.width = W * list.length; c.height = H; const g = c.getContext('2d'), at = a.whole ? middle(frames[0].px, size.w) : sprites.spot(stage.face(list[0]), SIDE, size), image = new ImageData(size.w, size.h), px = new Uint32Array(image.data.buffer), inks = [0, ...palette.colors.map(([r, gr, b]) => (255 << 24 | b << 16 | gr << 8 | r) >>> 0)];
+  frames.forEach((f, i) => { f.px.forEach((k, n) => { px[n] = inks[k]; }); const left = Math.round(at[0] - W / 2), top = Math.round(at[1] - H / 2) - (a.whole ? 0 : a.worn ? 7 : 2); g.putImageData(image, i * W - left, -top, left, top, W, H); });
+  return { png: c.toDataURL('image/png').split(',')[1], dots: two, size: { w: W, h: H, count: list.length } };
+};
+document.title = 'ready';
+</script>

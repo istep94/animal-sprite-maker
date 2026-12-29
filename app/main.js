@@ -77,7 +77,7 @@ async function show(keepFrame) {
   for (const [i, s] of need.entries()) if (!await library.view(r, s, { alive, part: early, tick: (n) => { if (alive()) bar((i * list.length + n) / count); } })) return;
   if (!alive()) return;
   bar(); wait(); head(); field.show({ ...clip, views: need.map((s) => r.views[s]) }, keepFrame || shown); strip(r.views[state.side]);
-  const used = new Set(); for (const s of need) for (const f of r.views[s]) for (const c of f.px) if (c) used.add(c); looks.shades(new Set([...used].map((c) => palette.colors[c - 1].join())).size, palette.only?.length);
+  const used = new Uint8Array(256); for (const s of need) for (const { px } of r.views[s]) for (let i = 0; i < px.length; i++) used[px[i]] = 1; looks.shades(new Set(palette.colors.filter((_, i) => used[i + 1]).map((c) => c.join())).size, palette.only?.length);
 }
 function restyle() {
   styled++; saver.stop();                             // the look changed halfway: the file would come out of two different halves

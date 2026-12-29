@@ -10,6 +10,7 @@ const TALL = 8192;                         // height of the shared shot: frames 
 
 const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, preserveDrawingBuffer: true });
 renderer.setClearColor(0, 0);
+let spare = new Uint8Array(0);             // the last shots: new memory for every frame of a large animal costs more than reading it
 
 const LEFT = .6, RIGHT = 1, half = (name) => (sideOf(name) > 0 ? RIGHT : LEFT);      // left and right differ in the brightness of the tag
 /** The tag of every vertex: red is a leg, green is an eye, blue is a lid. */
@@ -131,8 +132,8 @@ export async function createStage(model, { gear = [], worn = [], stand, coats = 
 
   /** How many frames of this size fit in one batch. */
   const room = (box, shadow, { ss } = USUAL) => Math.max(1, Math.floor(TALL / (box.h * ss * (shadow ? 4 : 3))));
-  /** Take shots of consecutive poses, up to room(). Stack all passes vertically on one canvas and read them back in one go. */
-  function shoot(frames, yaw, pitch, ppm, box, shadow, { ss } = USUAL) {
+  /** Take shots of consecutive poses, up to room(). Stack all passes vertically on one canvas and read them back in one go. The next call writes over these shots; keep - give them memory of their own. */
+  function shoot(frames, yaw, pitch, ppm, box, shadow, { ss, keep } = USUAL) {
     const W = box.w * ss, H = box.h * ss, kinds = ['color', 'normal', 'tag', ...(shadow ? ['shade'] : [])], gl = renderer.getContext(), all = H * kinds.length * frames.length, size = W * H * 4;
     if (renderer.domElement.width !== W || renderer.domElement.height < all) renderer.setSize(W, all, false);
     renderer.setScissorTest(true); aim(yaw, pitch);
@@ -144,7 +145,7 @@ export async function createStage(model, { gear = [], worn = [], stand, coats = 
       trunk.set(0, 0, 0); for (const b of limbs) trunk.addScaledVector(spot.setFromMatrixPosition(b.matrixWorld), 1 / limbs.length); trunk.applyMatrix4(camera.matrixWorldInverse);      // the center of the torso anchors the dithering pattern for shading
       return { w: box.w, h: box.h, ss, eyes, trunk: [Math.round(trunk.x * ppm), Math.round(trunk.y * ppm)] };
     });
-    const pixels = new Uint8Array(size * kinds.length * frames.length); gl.readPixels(0, 0, W, all, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    const bytes = size * kinds.length * frames.length; if (!keep && spare.length < bytes) spare = new Uint8Array(bytes); const pixels = keep ? new Uint8Array(bytes) : spare; gl.readPixels(0, 0, W, all, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
     shots.forEach((s, i) => kinds.forEach((kind, k) => { const at = (i * kinds.length + k) * size; s[kind] = pixels.subarray(at, at + size); }));
     return shots;
   }

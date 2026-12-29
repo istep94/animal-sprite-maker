@@ -23,8 +23,9 @@ h2 { font-size:.9375rem; font-weight:800; }
 
 /* Top bar: the title on the left, the model in the middle, the files on the right */
 #top { grid-area:top; display:grid; grid-template-columns:minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items:center; gap:.5rem; padding:0 .625rem 0 .875rem; border-bottom:.0625rem solid var(--edge); }
-h1 { font:400 1.3125rem/1 Facet, Manrope, sans-serif; letter-spacing:.02em; white-space:nowrap; }
-.brand { display:flex; align-items:center; gap:.75rem; } #maker { display:flex; align-items:center; gap:.375rem; padding:.25rem .375rem; border-radius:.5rem; font-size:.75rem; color:var(--soft); text-decoration:none; } #maker:hover { background:var(--over); color:var(--ink); } #maker img { display:block; height:1.375rem; }
+/* The maker's mark, the title and the signature are one badge: three separate things in a row looked stuck on */
+#maker { justify-self:start; display:grid; grid-template-columns:auto auto; column-gap:.625rem; row-gap:.1875rem; padding:.25rem .5rem .25rem .25rem; margin-left:-.25rem; border-radius:.5rem; text-decoration:none; } #maker:hover { background:var(--lift); } #maker img { grid-row:1 / 3; display:block; height:2rem; } #maker p { font-size:.6875rem; line-height:1; color:var(--soft); } #maker b { color:var(--ink); font-weight:800; }
+h1 { align-self:end; font:400 1.1875rem/1 Facet, Manrope, sans-serif; letter-spacing:.02em; white-space:nowrap; }
 .pick, .give { display:flex; align-items:center; gap:.5rem; } .give { justify-content:flex-end; }
 #model { display:flex; align-items:center; gap:.375rem; height:2.25rem; padding:0 .5rem 0 .125rem; background:var(--lift); font-size:.9375rem; font-weight:800; overflow:hidden; } #model:hover, #model[aria-expanded=true] { background:var(--over); } #model svg { width:1rem; height:1rem; }
 #name { max-width:11rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -78,7 +79,6 @@ body:has(#picker:not([hidden])) :is(#hint, #chase, #compass, #zoom) { visibility
   .chasing #stage { grid-row:2; height:70vh; } .chasing { grid-template-rows:auto 70vh; }
   #oops { flex-wrap:wrap; }
 }
-@media (max-width:699px) { #top { display:flex; flex-wrap:wrap; gap:.375rem .5rem; } .pick, .give { display:contents; } .brand { order:-2; flex:1 0 calc(100% - 9rem); } h1 { font-size:1.125rem; margin:0 0 0 .125rem; } #export { order:-1; height:2rem; } #open { flex:1; justify-content:center; padding:0 .5rem; } }
-@media (max-width:479px), (min-width:700px) and (max-width:859px) { .brand { flex-direction:column; align-items:flex-start; gap:0; } #maker { padding:0 .125rem; font-size:.6875rem; } #maker img { height:.9375rem; } }
+@media (max-width:699px) { #top { display:flex; flex-wrap:wrap; gap:.375rem .5rem; } .pick, .give { display:contents; } #maker { order:-2; flex:1 0 calc(100% - 9rem); justify-content:start; margin:0; padding:0 .25rem; column-gap:.5rem; } h1 { font-size:1.0625rem; } #export { order:-1; height:2rem; } #open { flex:1; justify-content:center; padding:0 .5rem; } }
 @media (max-width:359px) { #real { display:none; } }
 @media (min-width:860px) { #tabs { display:none; } }

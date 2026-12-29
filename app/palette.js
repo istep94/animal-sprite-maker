@@ -38,7 +38,7 @@ export function makePalette(shots, most, { eye = 'dark', only = null } = {}) {
   // The eye stays out of the color count, it has three colors of its own: pupil, iris, glint. A bright iris is the richest color of the real eye, 'warm' is the same but darker (brown), 'dark' is an all dark eye.
   let own = null; for (const s of shots) for (let i = 0; i < s.tag.length; i += 4) if (s.tag[i + 1] > 128 && s.color[i + 3] > 200) { const lab = toLab(s.color[i], s.color[i + 1], s.color[i + 2]), v = Math.hypot(lab[1], lab[2]); if (!own || v > own.v) own = { v, lab }; }
   const iris = own && (eye === 'dark' ? [.13, 0, -.012] : [Math.max(eye === 'warm' ? .62 : .78, own.lab[0]), own.lab[1] * 1.2, own.lab[2] * 1.2]);
-  return mix({ base, fur: fur.length, share, only, paints, iris: iris && toRgb(iris), eye: own ? base.length * TONES : -1, line: base.length * TONES + (own ? 3 : 0), near: new Map(), colors: [] });
+  return mix({ base, fur: fur.length, share, only, paints, iris: iris && toRgb(iris), eye: own ? base.length * TONES : -1, line: base.length * TONES + (own ? 3 : 0), near: new Map(), quick: { keys: new Int32Array(1 << ROOM).fill(-1), picks: new Uint8Array(1 << ROOM) }, colors: [] });
 }
 
 /** Finished colors in order: four shades for every base color, then the eye, then the outlines. When a color in paints or iris changes, call this again. The frames don't have to be redone. */
@@ -70,9 +70,10 @@ export const faces = (palette) => ({ paints: palette.paints.map((_, i) => palett
 /** How much of the animal each color covers: { "r,g,b": from 0 to 1 }. */
 export function busy(palette) { const all = new Map(); faces(palette).paints.forEach((c, i) => all.set(c.join(), (all.get(c.join()) ?? 0) + (palette.share[i] ?? 0))); return all; }
 
-/** The number of the closest base color: coat colors for the animal, its own for the gear. */
+const ROOM = 16;                           // how many colors the quick table remembers, a power of two
+/** The number of the closest base color: coat colors for the animal, its own for the gear. It is asked for every sample of every frame, so the last answers lie in a plain table and only a new color is looked up. */
 export function nearest(palette, r, g, b, gear) {
-  const k = (gear ? 1 << 24 : 0) | r << 16 | g << 8 | b; let q = palette.near.get(k);
-  if (q === undefined) { q = gear ? closest(palette.base, toLab(r, g, b), palette.fur) : closest(palette.base, toLab(r, g, b), 0, palette.fur); palette.near.set(k, q); }
-  return q;
+  const k = (gear ? 1 << 24 : 0) | r << 16 | g << 8 | b, at = Math.imul(k, 0x9E3779B1) >>> 32 - ROOM, { keys, picks } = palette.quick; if (keys[at] === k) return picks[at];
+  let q = palette.near.get(k); if (q === undefined) { q = gear ? closest(palette.base, toLab(r, g, b), palette.fur) : closest(palette.base, toLab(r, g, b), 0, palette.fur); palette.near.set(k, q); }
+  keys[at] = k; picks[at] = q; return q;
 }

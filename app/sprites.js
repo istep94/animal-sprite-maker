@@ -1,7 +1,7 @@
 // From a model and settings to frames: which poses to shoot, the size of the frame, the colors of the animal. The app and the files work only with this.
 import { split } from './layers.js';
 import { makePalette } from './palette.js';
-import { pixelate, toCells } from './pixels.js';
+import { painted, pixelate, steady, toCells } from './pixels.js';
 
 export const SIDES = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];      // where the animal looks on screen; the number is an eighth of a turn
 export const SIZES = [32, 48, 64, 96, 128, 256];
@@ -17,7 +17,7 @@ export function createSprites(stage, { stand, eye, gaze = 1, calm = [] }) {
   function set(next) {
     look = { ...next }; pitch = PITCH[look.view]; fine = grain(look.size); fine.pad = fine.line + Math.ceil(look.size / 96); stage.wear(look.gear); stage.head(look.head);
     const still = stage.poser.single(stand, 1, true), fair = stage.scale(64, PITCH.three), box = stage.cell(still, SIDES.map((_, i) => yaw(i)), PITCH.three, fair);
-    palette = makePalette([1, 3, 6].flatMap((i) => stage.shoot(still, yaw(i), PITCH.three, fair, box)), look.colors, { eye, only: look.only });
+    palette = makePalette([1, 3, 6].flatMap((i) => stage.shoot(still, yaw(i), PITCH.three, fair, box, false, { ss: 4, keep: true })), look.colors, { eye, only: look.only });
     ppm = stage.scale(look.size, pitch);
     return palette;
   }
@@ -27,7 +27,7 @@ export function createSprites(stage, { stand, eye, gaze = 1, calm = [] }) {
     const long = stage.poser.long(item.id), rare = calm.includes(item.id) ? .4 : 1;
     return stage.poser.single(item.id, item.loop && long < 1.6 ? detail : Math.max(4, Math.round(long * FPS[detail] * rare)), item.loop);
   }
-  const brush = () => ({ line: look.line ? fine.line : 0, eye: Math.round(EYES[look.eyes][SIZES.indexOf(look.size)] * gaze), least: Math.max(3, 3 * (look.size * fine.ss / 256) ** 2) });
+  const brush = (ss = fine.ss) => ({ line: look.line ? fine.line : 0, eye: Math.round(EYES[look.eyes][SIZES.indexOf(look.size)] * gaze), least: Math.max(3, 3 * (look.size * ss / 256) ** 2) });
   const cells = (shot) => toCells(shot, palette, look.dither, fine);
   const box = (list, sides) => stage.cell(list, sides.map(yaw), pitch, ppm, look.shadow, fine);
   /** Frames of one direction as color numbers: [{ px, shadow, gear }, …]. Long work takes breaks; when alive() returns false, it stops and returns null.
@@ -35,14 +35,16 @@ export function createSprites(stage, { stand, eye, gaze = 1, calm = [] }) {
   async function draw(list, side, size, { loop, alive = () => true, tick, part, layers }) {
     const pen = { ...brush(), loop }, apart = layers && look.gear.length > 0, raw = [], naked = [], early = [];
     let t = performance.now();
+    const rest = async () => { if (performance.now() - t > 24) { await breath(); if (!alive()) return false; t = performance.now(); } return true; };
+    const finish = async (list) => { const out = []; for (const f of steady(list, palette, pen)) { if (!await rest()) return null; out.push(painted(f, palette, pen)); } return out; };
     const shoot = (from, n) => stage.shoot(list.slice(from, from + n), yaw(side), pitch, ppm, size, look.shadow, fine).map(cells);
     for (let from = 0, n = stage.room(size, look.shadow, fine); from < list.length; from += n) {
       if (performance.now() - t > 24) { tick?.(from); if (part) { const back = Math.max(0, early.length - 2); early.splice(back, 2, ...pixelate(raw.slice(back), palette, { ...pen, loop: false })); part(early); } await breath(); if (!alive()) return null; t = performance.now(); }
       raw.push(...shoot(from, n));
       if (apart) { stage.wear([]); naked.push(...shoot(from, n)); stage.wear(look.gear); }
     }
-    const done = pixelate(raw, palette, pen); if (!apart) return done.map((f) => ({ ...f, body: f.px }));
-    return pixelate(naked, palette, pen).map((f, i) => ({ ...done[i], ...split(done[i], f, size.w, size.h) }));
+    const done = await finish(raw); if (!done || !apart) return done && done.map((f) => ({ ...f, body: f.px }));
+    const bare = await finish(naked); return bare && bare.map((f, i) => ({ ...done[i], ...split(done[i], f, size.w, size.h) }));
   }
   /** One size for several camera tilts: the largest of each. A dozen poses is enough for a long animation. */
   const some = (list) => list.filter((_, i) => i % Math.ceil(list.length / 12) === 0), dense = (lean) => stage.scale(look.size, lean);
@@ -53,8 +55,9 @@ export function createSprites(stage, { stand, eye, gaze = 1, calm = [] }) {
   function turntable(list, leans = [pitch]) {
     const yaws = Array.from({ length: 16 }, (_, i) => yaw(i / 2)), ends = leans.map(dense), size = widest(leans.map((p, i) => stage.cell(some(list), yaws, p, ends[i], look.shadow, fine)));
     const thick = (lean) => (leans.length < 2 ? ends[0] : ends[0] + (ends[1] - ends[0]) * (lean - leans[0]) / (leans[1] - leans[0]));      // a tall model needs a different pixel density under different cameras: it changes along with the tilt
+    let draft = fine, slow = 0;                        // a slow computer can't keep up with a large animal: while it is being turned, it is shot coarser, and the finished frames come out as fine as ever
     const seen = [], usual = (key) => [0, 1].map((e) => seen.map((c) => c[key][e]).sort((a, b) => a - b)[seen.length >> 1]);      // there are no neighboring frames here, so the last few shots decide together whether the eye is visible, otherwise it blinks
-    return (frame, side, lean = pitch) => { const [one] = stage.shoot([frame], yaw(side), lean, thick(lean), size, look.shadow, fine).map(cells); seen.push({ open: one.open, lid: one.lid }); if (seen.length > 9) seen.shift(); return { ...size, ...pixelate([{ ...one, open: usual('open'), lid: usual('lid') }], palette, { ...brush(), loop: false })[0] }; };
+    return (frame, side, lean = pitch) => { const t = performance.now(), [one] = stage.shoot([frame], yaw(side), lean, thick(lean), size, look.shadow, draft).map((shot) => toCells(shot, palette, look.dither, draft)); seen.push({ open: one.open, lid: one.lid }); if (seen.length > 9) seen.shift(); const picture = { ...size, ...pixelate([{ ...one, open: usual('open'), lid: usual('lid') }], palette, { ...brush(draft.ss), loop: false })[0] }; if (draft.ss > 1 && seen.length > 2 && (slow = slow * .7 + (performance.now() - t) * .3) > 30) { draft = { ...fine, ss: 1 }; seen.length = 0; } return picture; };
   }
   /** The animal standing, small, under each camera: pictures for the buttons. */
   function views() {

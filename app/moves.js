@@ -37,6 +37,6 @@ export function createMoves(box, { folded, onfold, onpick, ontick, onadd }) {
       layout(); this.count(frames); count();
     },
     count(frames) { for (const r of rows) r.long.textContent = frames(r.item); },
-    show(item) { current = item.id; layout(); for (const r of rows) { const on = r.item.id === item.id; r.name.setAttribute('aria-pressed', on); if (on && !r.line.hidden) r.line.scrollIntoView({ block: 'nearest' }); } },
+    show(item) { current = item.id; layout(); for (const r of rows) { const on = r.item.id === item.id; r.name.setAttribute('aria-pressed', on); if (on && !r.line.hidden && getComputedStyle(list).overflowY === 'auto') r.line.scrollIntoView({ block: 'nearest' }); } },      // on a phone the list doesn't scroll by itself: the whole page would jump and hide the title
   };
 }

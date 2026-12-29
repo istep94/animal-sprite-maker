@@ -4,54 +4,62 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Animal Sprite Maker</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="panels.css">
+<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="panels.css"><link id="phone" rel="stylesheet" href="phone.css" media="(max-width:859px), (max-height:500px) and (pointer:coarse)">
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 </head>
 <body data-tab="moves">
 <header id="top">
-  <a id="maker" href="https://istep94.itch.io" target="_blank" rel="noopener" title="More free packs by iStep"><img src="istep.svg" alt=""><h1>Animal Sprite Maker</h1><p>by <b>iStep</b></p></a>
+  <div class="start">
+    <a id="maker" href="https://istep94.itch.io" target="_blank" rel="noopener" title="More free packs by iStep"><img src="istep.svg" alt=""><h1>Animal Sprite Maker</h1><p>by <b>iStep</b></p></a>
+    <button id="undo" class="tool" type="button" aria-label="Undo" disabled><svg viewBox="0 0 24 24" class="line"><path d="M9 14L4 9l5-5M4 9h10.500a5.500 5.500 0 0 1 0 11H11"/></svg></button>
+    <button id="redo" class="tool" type="button" aria-label="Redo" disabled><svg viewBox="0 0 24 24" class="line"><path d="M15 14l5-5-5-5M20 9H9.500a5.500 5.500 0 0 0 0 11H13"/></svg></button>
+  </div>
   <div class="pick">
     <button id="model" type="button" title="Choose an animal or open your own model" aria-haspopup="dialog" aria-expanded="false"><span id="face"></span><b id="name"></b><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" class="line"/></svg></button>
-    <button id="dice" class="tool" type="button" title="Random animal, coat and animation" aria-label="Random animal"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm2 3.200a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600zm8 0a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600zm-4 4a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600zm-4 4a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600zm8 0a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600z"/></svg></button>
+    <button id="dice" class="tool" type="button" title="Random animal, coat and animation" aria-label="Random animal"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm2 3.200a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600zm8 0a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600zm-4 4a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600zm-4 4a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600zm8 0a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600z"/></svg><span>Random</span></button>
   </div>
   <div class="give">
     <button id="full" class="tool" type="button" title="Full screen (F)" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5v2.500H6.500V9zM15 4h5v5h-2.500V6.500H15zM4 15h2.500v2.500H9V20H4zM17.500 15H20v5h-5v-2.500h2.500z"/></svg></button>
-    <button id="open" class="frame" type="button" title="Turn your own animated 3D model into sprites (.glb, .fbx or .obj, Mixamo files too)"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" class="line"/></svg><span>Open your model</span></button>
-    <button id="export" class="hot" type="button"><svg viewBox="0 0 24 24"><path d="M12 4v10M8 10.500l4 4 4-4M5 16v3h14v-3" class="line"/></svg><span>Export</span></button>
+    <button id="open" class="frame" type="button" title="Turn your own 3D model into sprites (.glb, .gltf, .fbx, .obj, .vrm or .zip, Mixamo files too)"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" class="line"/></svg><span><i>Open </i>3D model</span></button>
+    <button id="export" class="hot" type="button" title="Save for Godot, Aseprite or another engine, or as a GIF"><svg viewBox="0 0 24 24"><path d="M12 4v10M8 10.500l4 4 4-4M5 16v3h14v-3" class="line"/></svg><span>Save <b id="many">3</b><i> animations</i></span></button>
   </div>
 </header>
 <main id="stage">
   <canvas id="field"></canvas>
   <canvas id="scene" hidden></canvas>
-  <div id="zoom" class="bar" role="group" aria-label="Zoom">
-    <button id="far" type="button" title="Zoom out (minus key or mouse wheel)" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 10.500h14v3H5z"/></svg></button>
-    <button id="close" type="button" title="Zoom in (plus key or mouse wheel)" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M10.500 5h3v5.500H19v3h-5.500V19h-3v-5.500H5v-3h5.500z"/></svg></button>
-  </div>
-  <div id="grounds" class="bar" role="group" aria-label="Background"></div>
   <p id="wait" role="status">Loading</p>
   <p id="hint"></p>
-  <div id="compass" role="group" aria-label="Facing"></div>
-  <button id="chase" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M11 12C9 6 3 3 2 7s4 6 8 6c-4 1-6 4-4 6s5-1 5-5zm2 0c2-6 8-9 9-5s-4 6-8 6c4 1 6 4 4 6s-5-1-5-5zM11.300 10h1.400v9h-1.400z"/></svg><span>Chase a butterfly</span></button>
   <figure id="real"><canvas></canvas><figcaption>Actual size</figcaption></figure>
 </main>
+<div id="view" role="group" aria-label="View">
+  <span id="turn" role="group"><button id="left" class="key" type="button" title="Turn left (Q), or drag the animal" aria-label="Turn left"><svg viewBox="0 0 24 24" class="line"><path d="M15 18l-6-6 6-6"/></svg></button><b>Turn</b><button id="right" class="key" type="button" title="Turn right (E), or drag the animal" aria-label="Turn right"><svg viewBox="0 0 24 24" class="line"><path d="M9 18l6-6-6-6"/></svg></button></span>
+  <button id="every" class="key" type="button" aria-pressed="false" aria-label="See all sides" title="All eight sides at once. Click one to look at it"><svg viewBox="0 0 24 24" class="line"><rect x="3" y="3" width="7" height="7" rx="1.500"/><rect x="14" y="3" width="7" height="7" rx="1.500"/><rect x="3" y="14" width="7" height="7" rx="1.500"/><rect x="14" y="14" width="7" height="7" rx="1.500"/></svg><span class="long">See all sides</span><span class="short">Sides</span></button>
+  <i class="gap"></i>
+  <button id="far" class="key" type="button" title="Zoom out (minus key or mouse wheel)" aria-label="Zoom out"><svg viewBox="0 0 24 24" class="line"><path d="M5 12h14"/></svg></button>
+  <button id="close" class="key" type="button" title="Zoom in (plus key or mouse wheel)" aria-label="Zoom in"><svg viewBox="0 0 24 24" class="line"><path d="M5 12h14M12 5v14"/></svg></button>
+  <i class="gap"></i>
+  <div id="soil"><button id="ground" class="key" type="button" title="Background" aria-label="Background" aria-expanded="false"><b></b><svg viewBox="0 0 24 24" class="line"><path d="m6 9 6 6 6-6"/></svg></button><div id="grounds" role="group" aria-label="Background"></div></div>
+  <button id="chase" class="key" type="button" aria-pressed="false" aria-label="Chase a butterfly" title="The animal runs after a butterfly that you lead"><svg viewBox="0 0 24 24"><path d="M11 12C9 6 3 3 2 7s4 6 8 6c-4 1-6 4-4 6s5-1 5-5zm2 0c2-6 8-9 9-5s-4 6-8 6c4 1 6 4 4 6s-5-1-5-5zM11.300 10h1.400v9h-1.400z"/></svg><span class="long">Chase a butterfly</span><span class="short">Butterfly</span></button>
+</div>
 <nav id="moves" aria-label="Animations"></nav>
 <div id="tabs" role="group" aria-label="Panel"><button type="button" value="moves">Animations</button><button type="button" value="look">Style</button></div>
 <aside id="look" aria-label="Style"></aside>
 <section id="film" aria-label="Frames">
   <div id="reel">
-    <h2 id="clip"></h2><p id="facts"></p>
+    <h2 id="clip"></h2><p id="facts" title="Move the sprite this fast in your game and its feet won't slide"></p>
     <div class="keys">
       <button id="prev" type="button" title="Previous frame (left arrow)" aria-label="Previous frame"><svg viewBox="0 0 24 24"><path d="M17 5v14L8 12zM5 5h2.500v14H5z"/></svg></button>
       <button id="play" type="button" title="Play or pause (space)" aria-label="Play or pause" aria-pressed="true"><svg viewBox="0 0 24 24"><path class="go" d="M7 4.500v15L20 12z"/><path class="stop" d="M6.500 5h4v14h-4zM13.500 5h4v14h-4z"/></svg></button>
       <button id="next" type="button" title="Next frame (right arrow)" aria-label="Next frame"><svg viewBox="0 0 24 24"><path d="M7 5v14l9-7zM16.500 5H19v14h-2.500z"/></svg></button>
-      <button id="loop" type="button" title="This animation repeats in a loop" aria-label="Loop" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M4 11V9a3 3 0 0 1 3-3h11M15 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H6M9 21l-3-3 3-3" class="line"/></svg></button>
+      <button id="loop" type="button" title="Repeat this animation in a loop" aria-label="Loop" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M4 11V9a3 3 0 0 1 3-3h11M15 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H6M9 21l-3-3 3-3" class="line"/></svg></button>
+      <span id="steps" title="A dot under a frame: a foot touches the ground here" hidden>footstep</span>
     </div>
   </div>
   <canvas id="strip" role="slider" tabindex="0" aria-label="Frame" aria-valuemin="1"></canvas>
 </section>
-<div id="picker" role="dialog" aria-label="Choose a model" hidden></div>
-<dialog id="saver" aria-label="Export"></dialog>
-<div id="drop" hidden><p>Drop a 3D model, its animations or a .hex palette</p></div>
+<div id="picker" role="dialog" aria-label="Choose an animal" hidden></div>
+<dialog id="saver" aria-label="Save"></dialog>
+<div id="drop" hidden><p>Drop a 3D model, its animations or a .hex color file</p></div>
 <div id="oops" role="alert" hidden><p></p><button type="button" class="frame">Choose files</button><button type="button" class="tool" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" class="line"/></svg></button></div>
 <input id="file" type="file" accept=".glb,.gltf,.vrm,.fbx,.obj,.mtl,.bin,.zip,.png,.jpg,.jpeg,.webp,.tga,model/gltf-binary" multiple hidden>
 <script type="module" src="main.js"></script>

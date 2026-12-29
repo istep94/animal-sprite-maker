@@ -1,39 +1,52 @@
-// The export dialog: the real sheet on the left, exactly what goes into the file, format and directions on the right. export.js makes the files.
-import { choice, el, icon } from './controls.js';
+// The save window: what to save, where it goes and which sides, one under another, and next to them what will be in the file. job.js knows the answers and makes the file.
+import { DEVICE, el, KEY, TOUCH } from './controls.js';
 import { sign } from './icons.js';
-import { createThumbs, fitTo } from './thumbs.js';
-import { FACES } from './faces/index.js';
+import { createPreview } from './preview.js';
 
-export const KINDS = { aseprite: ['Aseprite', 'Layers, tags and frame times. Open it and keep drawing.', 'Save .aseprite'], png: ['PNG + JSON', 'A sprite sheet and a frame list for your game engine.', 'Save .zip'], godot: ['Godot 4', 'A scene and SpriteFrames, ready to play. Unzip into your project.', 'Save for Godot'], gif: ['GIF', 'One animation on the background you see. Good for sharing.', 'Save .gif'] };
-const HIGH = 72, MOST = 12;
-/** flock - how many animals of ours there are. on: { kind(format), sides(how many), herd(all our animals or just this one), plan(format), save(format, { tick, alive }) - returns the file name or null }. */
-export function createSaver(box, { kind, sides, flock, on }) {
-  let now = kind, plan = null, turn = 0, stop = null;
-  const fine = el('div', { class: 'fine-at' }), rows = el('div', { class: 'sheet' }), sum = el('p', { class: 'sum' }), said = el('p', { class: 'said', role: 'status' }), go = el('button', { type: 'button', class: 'hot', id: 'save', onclick: () => run() }), halt = el('button', { type: 'button', class: 'frame', id: 'halt', hidden: '', onclick: () => stop?.() }, 'Stop');
-  const cards = el('div', { class: 'kinds', role: 'group', 'aria-label': 'Format' }, ...Object.entries(KINDS).map(([k, [name, text]]) => el('button', { type: 'button', value: k, onclick: () => { now = k; on.kind(k); fill(); } }, sign(k), el('b', {}, name), el('span', {}, text))));
-  const many = choice('Directions', [[1, '1'], [4, '4'], [8, '8']], sides, (v) => { on.sides(v); fill(); }), whose = choice('Animals', [[1, 'This one'], [flock, `All ${flock}`]], 1, (v) => { on.herd(v > 1); fill(); });
-  box.style.setProperty('--face-w', FACES.w); box.style.setProperty('--face-h', FACES.h);
-  box.append(el('div', { class: 'left' }, el('h2', {}, 'Export preview'), sum, rows), el('div', { class: 'right' }, el('h2', {}, 'Export'), cards, whose, many, said, el('div', { class: 'do' }, go, halt), fine), el('button', { type: 'button', class: 'tool shut', 'aria-label': 'Close', onclick: () => box.close() }, icon('M6.400 5L12 10.600 17.600 5 19 6.400 13.400 12 19 17.600 17.600 19 12 13.400 6.400 19 5 17.600 10.600 12 5 6.400z')));
-  box.addEventListener('close', () => { turn++; stop?.(); }); box.addEventListener('click', (e) => { if (e.target === box) box.close(); });
+/** The name, who it is for, the button, what to do with the saved file and with an archive of all the animals. */
+export const KINDS = {
+  godot: ['Godot 4', 'ready to play in your project', 'Save for Godot', 'Unzip it into your Godot project and open the .tscn scene.', 'Unzip it into your Godot project. Every animal has its own folder.'],
+  aseprite: ['Aseprite', 'to keep drawing, with layers', 'Save for Aseprite', 'Open it in Aseprite and keep drawing.', 'Unzip it. Every animal has its own folder.'],
+  png: ['PNG + JSON', 'for any other game engine', 'Save PNG + JSON', 'Unzip it. The .png picture holds the frames, and the .json file says where each one is.', 'Unzip it. Every animal has its own folder.'],
+  gif: ['GIF', 'one animation, to share', 'Save GIF', 'Ready to share.', ''],
+};
+const SIDES = [[1, '1 side', 'as shown'], [4, '4 sides', 'every 90°'], [8, '8 sides', 'all around']];
+/** Arrows around a dot: sides are eighths of a turn, 0 looks down. */
+const rose = (sides) => { const box = el('span'); box.innerHTML = `<svg viewBox="-12 -12 24 24" class="line" aria-hidden="true">${sides.map((s) => `<path transform="rotate(${90 + s * 45})" d="M4 0h6M8 -2.2l2.2 2.2-2.2 2.2"/>`).join('')}<circle r="1.4" fill="currentColor" stroke="none"/></svg>`; return box.firstChild; };
+/** Big buttons with an explanation, one of them is chosen. show([[value, title, explanation, why it is off, picture], …], value) */
+function createCards(label, kind, pick) {
+  const box = el('div', { class: `cards ${kind}`, role: 'group', 'aria-label': label });
+  return { box, show(options, value) {
+    const held = box.contains(document.activeElement) && document.activeElement.value;
+    box.replaceChildren(...options.map(([v, title, text, off, picture]) => el('button', { type: 'button', value: v, 'aria-pressed': v === value, ...(off && v !== value && { disabled: '', title: off }), onclick: () => pick(v) }, ...(picture ? [picture] : []), el('b', {}, title), el('span', {}, text)))); if (held) box.querySelector(`[value="${held}"]`)?.focus();
+  } };
+}
 
-  /** A sheet row: the name of the animation and its frames as they get ready. */
-  async function row({ title, note, load }, me) {
-    const c = el('canvas'), line = el('div', {}, el('span', {}, title, el('i', {}, note)), c); rows.append(line); const { frames, w, h, count, colors, land } = await load(() => me === turn) ?? {}; if (!frames || me !== turn) return;
-    const dpr = window.devicePixelRatio || 1, z = fitTo(h, HIGH * dpr), cw = Math.round(w * z), draw = createThumbs({ frames, w, h, colors, land }), n = Math.min(count, MOST); c.width = n * (cw + 1); c.height = Math.round(h * z); c.style.width = `${c.width / dpr}px`; c.style.height = `${c.height / dpr}px`;
-    for (let i = 0; i < n; i++) draw(c.getContext('2d'), i, i * (cw + 1), 0, z); if (count > n) line.append(el('i', {}, `+${count - n}`));
+/** pick(question, answer): 'what', 'kind' or 'sides'. plan() - what the window shows, size(alive) - the size of one frame, save({ tick, alive }) - returns the file name or null, all from job.js. */
+export function createSaver(box, { pick, plan: ask, size, save }) {
+  let plan = null, stop = null, saved = false;
+  const answer = (question) => (v) => { pick(question, v); fill(); }, what = createCards('What to save', 'whats', answer('what')), kind = createCards('Where you\'ll use it', 'kinds', answer('kind')), sides = createCards('Which way it faces', 'sides', answer('sides'));
+  const seen = el('p', { class: 'soft' }), sheet = el('div', { class: 'sheet' }), fine = el('div'), said = el('b', { class: 'said' }), sum = el('span', { class: 'sum' }), preview = createPreview(sheet);
+  const go = el('button', { type: 'button', id: 'save', onclick: () => run() }), halt = el('button', { type: 'button', class: 'plain', id: 'halt', onclick: () => stop?.() }, 'Stop'), done = el('button', { type: 'button', class: 'chosen', id: 'done', onclick: () => box.close() }, 'Done');
+  const questions = el('div', { class: 'ask' }, el('h2', {}, `Save to your ${DEVICE}`), el('h3', {}, 'What to save'), what.box, el('h3', {}, 'Where you\'ll use it'), kind.box, el('h3', {}, 'Which way it faces'), sides.box);
+  box.append(el('div', { class: 'both' }, questions, el('div', { class: 'see' }, el('h2', {}, 'In the file'), seen, sheet, fine)), el('div', { class: 'foot' }, el('p', { role: 'status' }, said, sum), halt, go, done), el('button', { type: 'button', class: 'tool shut', 'aria-label': 'Close', onclick: () => box.close() }, sign('close')));
+  box.addEventListener('close', () => { preview.stop(); stop?.(); }); box.addEventListener('click', (e) => { if (e.target === box) box.close(); });
+
+  /** The bottom row: before saving, while saving and after. */
+  function foot() {
+    halt.hidden = !stop; done.hidden = !saved; go.disabled = Boolean(stop); questions.inert = Boolean(stop); go.className = saved ? 'plain' : 'hot'; box.classList.toggle('saved', saved);
+    go.replaceChildren(...(saved ? ['Save again'] : [sign('save'), plan.herd ? `Save all ${plan.herd.length}` : KINDS[plan.kind][2]]));
   }
-  /** All our animals: portraits and what is ticked for each. */
-  const crowd = (list) => el('ul', { class: 'flock' }, ...list.map(({ id, title, note }) => el('li', {}, el('span', { class: 'face', style: `background-image:url(faces/${id}.png);--n:${FACES.count}` }), el('b', {}, title), el('i', {}, note))));
   async function fill() {
-    const me = ++turn; plan = on.plan(now); for (const b of cards.children) b.setAttribute('aria-pressed', b.value === now); many.hidden = now === 'gif'; whose.hidden = plan.alone; go.textContent = plan.herd ? `Save all ${flock}` : KINDS[now][2]; sum.textContent = plan.sum; said.textContent = plan.tip ?? ''; fine.replaceChildren(plan.fine); rows.replaceChildren();
-    if (plan.herd) { rows.append(crowd(plan.herd)); return; }
-    for (const r of plan.rows) { if (me !== turn) return; await row(r, me); }
-    if (me === turn) sum.textContent = `${plan.sum}, ${plan.size()}`;
+    plan = ask(); saved = false; const now = plan; what.show(now.whats, now.what); kind.show(Object.entries(KINDS).map(([k, [title, text]]) => [k, title, text, null, sign(k)]), now.kind); sides.show(SIDES.map(([n, title, text]) => [n, title, text, now.locked, rose(n === 1 ? [now.side] : [0, 1, 2, 3, 4, 5, 6, 7].filter((s) => s % (8 / n) === 0))]), now.sides);
+    seen.textContent = now.warn || now.seen; seen.classList.toggle('warn', Boolean(now.warn)); fine.replaceChildren(now.fine); said.textContent = now.file; sum.textContent = now.sum; foot();
+    const fresh = () => now === plan && box.open && !stop && !saved, one = await preview.show(now) && now.rows && fresh() && await size(fresh); if (one && fresh()) sum.textContent = now.sum = `${now.sum} of ${one}`;
   }
   async function run() {
-    if (stop) return; let alive = true; stop = () => { alive = false; }; go.disabled = true; halt.hidden = false; for (const b of box.querySelectorAll('.kinds button, .seg button')) b.disabled = true;
-    try { const name = await on.save(now, { tick: (done, all, title) => { said.textContent = title ? `Drawing ${title.toLowerCase()}, ${Math.floor(done) + 1} of ${all}` : `Drawing frame ${done.toLocaleString('en')} of ${all.toLocaleString('en')}`; box.style.setProperty('--done', done / all); }, alive: () => alive }); said.textContent = name ? `Saved ${name}` : ''; } catch (e) { console.error(e); said.textContent = 'Couldn\'t save the file. Tick fewer animations and try again.'; }
-    stop = null; go.disabled = false; halt.hidden = true; box.style.setProperty('--done', 0); for (const b of box.querySelectorAll('.kinds button, .seg button')) b.disabled = false;
+    if (stop) return; let alive = true, name = null; saved = false; stop = () => { alive = false; }; said.textContent = plan.file; foot();
+    try { name = await save({ tick: (n, all, title) => { sum.textContent = title ? `Drawing ${title.toLowerCase()}, ${Math.floor(n) + 1} of ${all}` : `Drawing frame ${n.toLocaleString('en')} of ${all.toLocaleString('en')}`; go.style.setProperty('--done', n / all); }, alive: () => alive }); sum.textContent = plan.sum; } catch (e) { console.error(e); said.textContent = 'Couldn\'t save the file'; sum.textContent = 'Choose fewer animations or a smaller size and try again.'; }
+    stop = null; go.style.setProperty('--done', 0); saved = Boolean(name); foot(); if (!saved) return;
+    said.textContent = `Saved ${name}`; sum.textContent = `Look for it in your downloads. ${KINDS[plan.kind][plan.herd ? 4 : 3]}${TOUCH ? '' : ` ${KEY}S saves the same way again.`}`; done.focus();
   }
-  return { open() { if (!box.open) box.showModal(); fill(); }, stop: () => stop?.() };
+  return { /** again - save at once, the same way as last time. */ async open(again) { if (!box.open) box.showModal(); if (stop) return; fill(); if (again) await run(); }, stop: () => stop?.() };
 }

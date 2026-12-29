@@ -13,7 +13,7 @@ export async function openModel(file, shelf) {
     const model = await (await import(where))[how](await file.arrayBuffer(), shelf); await shelf.settled(); let body = 0; model.scene.traverse((o) => { if (o.isMesh) body += o.geometry.attributes.position?.count ?? 0; });
     if (body) await mend(model.scene, shelf); return { userData: {}, ...model, file, body };
   } catch (e) {
-    if (e instanceof Unfit) throw e; console.error(e); if (/FBX version not supported/.test(e.message)) throw new Unfit('This .fbx is too old. Open it in Blender and export it again.');
+    if (e instanceof Unfit) throw e; console.error(e); if (/FBX version not supported/.test(e.message)) throw new Unfit('This .fbx is from an old version. Open it in Blender and export it as .glb.');
     throw new Unfit(`Couldn't read ${file.name}. It may be damaged. ${HOW}`);
   }
 }

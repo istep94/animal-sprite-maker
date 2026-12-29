@@ -10,11 +10,11 @@ export function createZoom(near, { onchange, onedge }) {
       const now = `${z <= 1} ${z >= most}`; if (now !== edge) { edge = now; onedge(z <= 1, z >= most); } return z;
     },
     step,
-    /** Handle wheel and pinch gestures on the canvas. When scrolls() is true, leave the wheel alone so it can scroll the page. */
-    grip(canvas, scrolls) {
+    /** Handle wheel and pinch gestures on the canvas. */
+    grip(canvas) {
       const fingers = new Map(); let rolled = 0, gap = 0;
       const apart = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-      canvas.addEventListener('wheel', (e) => { if (scrolls() && !e.ctrlKey) return; e.preventDefault(); rolled += e.deltaY * (e.deltaMode ? 33 : 1) * (e.ctrlKey ? 5 : 1); if (Math.abs(rolled) >= 60) { step(-Math.sign(rolled)); rolled = 0; } }, { passive: false });
+      canvas.addEventListener('wheel', (e) => { e.preventDefault(); rolled += e.deltaY * (e.deltaMode ? 33 : 1) * (e.ctrlKey ? 5 : 1); if (Math.abs(rolled) >= 60) { step(-Math.sign(rolled)); rolled = 0; } }, { passive: false });
       canvas.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') return; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) gap = apart(); });
       canvas.addEventListener('pointermove', (e) => { if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size !== 2) return; const now = apart(), by = now / gap; if (by > 1.16 || by < .86) { step(by > 1 ? 1 : -1); gap = now; } });
       for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, (e) => fingers.delete(e.pointerId));

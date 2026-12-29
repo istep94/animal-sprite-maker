@@ -13,7 +13,8 @@ https://istep94.itch.io/animal-sprite-maker
 - Open .glb, .gltf, .vrm, .fbx and .obj files, or a .zip with all the parts. You can drop in a Mixamo character and its separate animation files together.
 - Render sprites in 1, 4 or 8 directions at 32 to 256 pixels. Choose a side, 3/4 or top-down view.
 - Use one small palette for all frames. Choose the model's own colors, PICO-8, Endesga 32, DawnBringer 16, Sweetie 16, Game Boy or your own palette.
-- Save an .aseprite file with layers, tags and footstep notes. You can also export PNG + JSON in Aseprite's format, a Godot 4 scene or a GIF.
+- Save an .aseprite file with layers, tags and footstep notes. You can also save PNG + JSON in Aseprite's format, a Godot 4 scene or a GIF.
+- See the frames before you save them. Undo and redo cover the animal, its look and the animations you check.
 
 ## Run it
 

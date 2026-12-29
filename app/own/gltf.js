@@ -9,8 +9,8 @@ function header(bytes) {
 }
 export async function readGltf(bytes, shelf) {
   const facts = JSON.parse(header(bytes)), used = facts.extensionsUsed ?? [], lost = (facts.buffers ?? []).find((b) => b.uri && !b.uri.startsWith('data:') && !shelf.find(decodeURIComponent(b.uri)));
-  if (lost) throw new Unfit(`This model keeps its shape in ${decodeURIComponent(lost.uri)}. Drop both files together.`);
-  if (facts.extensionsRequired?.includes('KHR_texture_basisu')) throw new Unfit('The textures are in KTX2 format, which this tool can\'t open. Export the model with PNG or JPG textures.');
+  if (lost) throw new Unfit(`This model also needs ${decodeURIComponent(lost.uri)}. Choose both files together.`);
+  if (facts.extensionsRequired?.includes('KHR_texture_basisu')) throw new Unfit('The pictures on this model are in KTX2 format, which this tool can\'t open. Export it with PNG or JPG textures.');
   const loader = new GLTFLoader(shelf.manager);
   if (used.includes('KHR_draco_mesh_compression')) { const { DRACOLoader } = await import('../lib/loaders/DRACOLoader.js'); loader.setDRACOLoader(new DRACOLoader().setDecoderPath(new URL('../lib/draco/', import.meta.url).href)); }
   if (used.some((x) => x.endsWith('_meshopt_compression'))) loader.setMeshoptDecoder((await import('../lib/libs/meshopt_decoder.module.js')).MeshoptDecoder);

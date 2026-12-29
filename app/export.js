@@ -30,7 +30,8 @@ export async function compose({ sprites, steps, items, detail, sides, colors, on
   }
   return { ...size, title, extra, geared, frames, tags, colors: tidy(frames, colors, only), night: nightOf(only), paces };
 }
-const archive = (kind, name) => (kind === 'godot' ? `${name}_godot.zip` : `${name}.zip`);
+/** many - several animals in one archive. */
+export const fileName = (kind, name, many) => (kind === 'godot' ? `${name}_godot.zip` : kind === 'aseprite' && !many ? `${name}.aseprite` : `${name}.zip`);
 /** The files of one drawing: { name: Blob }, or null if it was stopped halfway. */
 async function build({ kind, name, ...job }) {
   const art = await compose({ ...job, layers: kind === 'aseprite' }); if (!art) return null;
@@ -39,11 +40,11 @@ async function build({ kind, name, ...job }) {
 /** Build a file and hand it over. Returns its name, or null if it was stopped halfway. */
 export async function gather(job) {
   const files = await build(job); if (!files) return null;
-  const [[only, blob]] = Object.entries(files), file = job.kind === 'aseprite' ? only : archive(job.kind, job.name); give(job.kind === 'aseprite' ? blob : await zip(files), file); return file;
+  const [blob] = Object.values(files), file = fileName(job.kind, job.name); give(job.kind === 'aseprite' ? blob : await zip(files), file); return file;
 }
 /** Several animals in one archive, a folder for each. list: [{ id, title, job() - what gather() takes, without kind }]. tick(how many are done, how many in all, title). */
 export async function gatherAll({ kind, name, list, tick, alive }) {
-  const all = {}, file = archive(kind, name);
+  const all = {}, file = fileName(kind, name, true);
   for (const [i, { id, title, job }] of list.entries()) {
     tick(i, list.length, title); const what = await job(); if (!alive()) return null;
     const files = await build({ ...what, kind, alive, tick: (n, count) => tick(i + n / count, list.length, title) }); if (!files) return null;

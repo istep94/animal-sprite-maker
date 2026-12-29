@@ -126,7 +126,10 @@ export async function createStage(model, { gear = [], worn = [], stand, coats = 
   }
   /** A single frame that fits every pose from every direction. Gives the frame size and the position of the point under the animal. */
   function cell(frames, yaws, pitch, ppm, shadow, { pad } = USUAL) {
-    const { side, top, low } = extent(frames, yaws, pitch, shadow), w = Math.ceil(side * ppm + pad) * 2, up = Math.ceil(top * ppm + pad), down = Math.ceil(-low * ppm + pad), even = (n) => Math.ceil(n / 8) * 8;
+    return around(extent(frames, yaws, pitch, shadow), ppm, pad);
+  }
+  function around({ side, top, low }, ppm, pad) {
+    const w = Math.ceil(side * ppm + pad) * 2, up = Math.ceil(top * ppm + pad), down = Math.ceil(-low * ppm + pad), even = (n) => Math.ceil(n / 8) * 8;
     return { w: even(w), h: even(up + down), foot: down + Math.floor((even(up + down) - up - down) / 2) };
   }
 
@@ -151,5 +154,5 @@ export async function createStage(model, { gear = [], worn = [], stand, coats = 
   }
   /** Release all GPU resources when switching models. */
   const drop = () => { for (const p of parts) for (const m of [p.color, p.normal, p.tag, p.shade]) m.dispose(); };
-  return { poser, drop, bones: () => [...new Set(parts.flatMap((p) => p.mesh.skeleton?.bones ?? []))], has: { head: Boolean(skull), eyes: balls.some(Boolean) }, head, face, coat, wear, scale, soles, extent, cell, room, shoot, length: () => long };
+  return { poser, drop, extent, around, bones: () => [...new Set(parts.flatMap((p) => p.mesh.skeleton?.bones ?? []))], has: { head: Boolean(skull), eyes: balls.some(Boolean) }, head, face, coat, wear, scale, soles, extent, cell, room, shoot, length: () => long };
 }

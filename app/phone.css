@@ -1,0 +1,35 @@
+/* Phone and narrow window: the picture stays in place, one of the two panels scrolls under it, the tabs and Save are at the bottom, under the thumb. When all this applies is said once, in index.html; main.js reads it from there and moves Play and Save. */
+:root { --tap:2.75rem; } body { height:100dvh; grid-template:"top" auto "stage" minmax(9.5rem, 26dvh) "view" 3.25rem "film" auto "panel" minmax(0, 1fr) "tabs" auto / minmax(0, 1fr); }
+
+/* The first row: whose it is, undo and redo. The second: the model */
+#top { display:flex; flex-wrap:wrap; gap:.25rem .375rem; padding:.25rem .5rem .375rem; } .start, .pick, .give { display:contents; } #full { display:none; }
+#maker { order:-2; flex:1 0 calc(100% - 7rem); min-height:2.75rem; align-content:center; justify-content:start; margin:0; padding:0 .25rem; column-gap:.5rem; } #maker h1 { font-size:1.0625rem; } .start .tool { order:-1; width:2.75rem; height:2.75rem; }
+#model { flex:1; height:2.75rem; } #model svg { margin:0 .25rem 0 auto; } #name { max-width:none; } #dice { width:2.75rem; height:2.75rem; justify-content:center; } #dice svg { margin:0; } #open { flex:none; height:2.75rem; } #export i { display:none; } @media (max-width:389px) { #open i { display:none; } }
+
+#real { display:none; } #view { padding:0 .5rem; } #view .gap { display:none; } #far, #close { display:none; } #soil { position:static; } #grounds { left:.5rem; right:auto; bottom:calc(100% + .375rem); translate:none; } #every .short { display:inline; } #every .long, #chase :is(.long, .short) { display:none; }
+#play { flex:none; width:2.75rem; height:2.75rem; }
+/* The frames come out when the animation is stopped: then there is something to look through */
+#film { display:block; border:0; } #film #reel { display:none; } #strip { display:block; width:calc(100% - 1rem); height:4.25rem; margin:0 .5rem .25rem; } body:has(#play[aria-pressed=true]) #strip { display:none; }
+
+#moves, #look { grid-area:panel; border:0; border-top:.0625rem solid var(--edge); padding:.5rem .75rem 1rem; overflow:hidden auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--over) transparent; } body[data-tab=moves] #look, body[data-tab=look] #moves { display:none; }
+#moves { display:block; } #moves > .head { display:none; } .find { margin:0; } .find input { height:2.75rem; font-size:1rem; } .heads { padding-inline:.5rem .4375rem; } .heads i { display:inline; } .rows { overflow:visible; padding:0; } .rows h2 { position:static; } .fold { min-height:2.75rem; } .rows div { margin-left:0; scroll-margin:.5rem; } .rows div button { min-height:2.75rem; } .rows label { width:2.75rem; height:2.75rem; } input[type=checkbox] { width:1.375rem; height:1.375rem; }
+#files { padding:.75rem 0; } #files .frame { height:2.75rem; } .tally { margin:.5rem -.75rem 0; padding:.25rem .75rem .25rem 1.25rem; }
+/* Typing in the search: the keyboard takes half of the screen, the list gets the rest */
+.finding #moves { position:fixed; inset:0; z-index:4; background:var(--card); border:0; } /* What goes into the file is always in sight, right above Save */
+@media (min-height:640px) { body:not(.finding) #moves { padding-bottom:0; scroll-padding-bottom:3.5rem; } body:not(.finding) .tally { position:sticky; bottom:0; z-index:1; background:var(--card); } }
+.finding .find { position:sticky; top:0; z-index:1; background:#393f34; }
+.ends { position:static; } :is(.switches label, .pair button, .ends > button) { height:2.75rem; min-height:2.75rem; } .coats { gap:.5rem; } .seg:has(canvas) canvas { max-width:9rem; } .strip, #palette .strip { grid-template-columns:repeat(var(--n), .5rem); } .strip i { height:.875rem; } .strip:has(i:nth-child(17)) i { height:.5rem; } .brew textarea { font-size:1rem; } .brew button { min-height:2.75rem; }
+
+#tabs { grid-area:tabs; display:grid; grid-template-columns:1fr 1fr 1fr; gap:.25rem; padding:.375rem .5rem calc(.375rem + env(safe-area-inset-bottom)); border-top:.0625rem solid var(--edge); background:#2c3427; } #tabs button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.1875rem; height:3.25rem; padding:0; font-size:.8125rem; font-weight:800; } #tabs svg { width:1.125rem; height:1.125rem; margin:0; }
+
+body.chasing { grid-template:"top" auto "stage" minmax(0, 1fr) "view" 3.25rem / minmax(0, 1fr); } .chasing #play { display:none; } .chasing #hint { right:var(--gap); }
+#card { width:calc(100vw - 1rem); max-width:24rem; } #card .hot { height:2.75rem; } #oops { flex-wrap:wrap; } #oops .tool { width:2.75rem; height:2.75rem; } #oops .frame { height:2.75rem; }
+#picker { top:0; bottom:0; width:100vw; max-height:none; border:0; border-radius:0; padding-bottom:2rem; } #picker .frame { height:2.75rem; } .faces { grid-template-columns:repeat(auto-fill, minmax(5rem, 1fr)); }
+#saver { width:100vw; height:100dvh; max-width:none; max-height:none; border:0; border-radius:0; } .both { display:block; overflow:hidden auto; } .ask, .sheet { overflow:visible; } .ask { padding-bottom:0; } .see { display:block; padding:1rem 1.125rem; } .cards button { min-height:3.25rem; } .sides button { min-height:3rem; padding-left:2.25rem; } .sides button span { display:none; } .sides svg { left:.375rem; top:.6875rem; } .foot { flex-wrap:wrap; padding-bottom:calc(.75rem + env(safe-area-inset-bottom)); } .foot p { flex:1 0 100%; } .foot button { flex:1; } .shut { width:2.75rem; height:2.75rem; } .fine summary { padding:.5rem 0; }
+
+@media (max-width:389px), (max-width:719px) and (max-height:500px) { #every .short { display:none; } } @media (max-width:339px) { #turn b { display:none; } #open { padding:0 .5rem; } }
+/* On its side: the picture on the left, the panel on the right */
+@media (max-height:500px) and (min-width:560px) {
+  body { grid-template:"top top" auto "stage panel" minmax(0, 1fr) "film panel" auto "view tabs" auto / minmax(0, 1fr) minmax(0, 1fr); } body.chasing { grid-template:"top" auto "stage" minmax(0, 1fr) "view" 3.25rem / minmax(0, 1fr); }
+  #top { flex-wrap:nowrap; } #maker { flex:1 1 auto; } #model { flex:none; } #moves, #look { border-left:.0625rem solid var(--edge); } #tabs button { flex-direction:row; height:2.75rem; } .both { display:grid; overflow:hidden; } .ask, .see { overflow:hidden auto; } .foot { flex-wrap:nowrap; padding-block:.375rem; } .foot p { flex:1; } .foot button { flex:none; }
+}

@@ -13,3 +13,5 @@ const group = (c) => (c.layer ? 'layer' : where.get(c.name)?.group ?? (c.own ? g
 
 /** [[group, animations], …] without empty groups. */
 export const grouped = (clips) => ['move', 'fight', 'action', 'voice', 'calm', 'layer'].map((g) => [g, clips.filter((c) => group(c) === g).sort((a, b) => rank(a) - rank(b))]).filter(([, list]) => list.length);
+/** The name of an animation in words: WalkBack is Walk back. */
+export const spaced = (name) => name.replace(/(?<=[a-z])[A-Z]/g, (c) => ` ${c.toLowerCase()}`);

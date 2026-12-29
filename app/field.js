@@ -55,6 +55,8 @@ export function createField(canvas, real, { free, zoom, onframe }) {
     /** clip: { w, h, foot, room: { w, h, foot } for all cameras, views: [frames of a direction, …], main - which direction to show small, across, ms: [], go: [[x, y], …], flat, colors }. keep - go on from the same frame. */
     show(clip, keep) { if (live) glide = null; shown = clip; live = null;      // let go at another camera tilt: the place under the animal is different, so move there smoothly
       plan = arrange(clip); inks = inksOf(clip.colors); if (!keep || k >= ready()) { k = 0; wait = 0; } dirty = true; },
+    /** Which of the directions is under this point of the window: the nearest one. */
+    at(x, y) { const r = canvas.getBoundingClientRect(), at = measure(), px = (x - r.left) / r.width * canvas.width, py = (y - r.top) / r.height * canvas.height, far = plan.spots.map(([a, b]) => Math.hypot(at.x + a + shown.w / 2 - px, at.y + b + shown.h / 2 - py)); return far.indexOf(Math.min(...far)); },
     /** While the animal is being turned: { w, h, foot, px, shadow, go, flat } instead of ready frames, until the next show. flat from 0 to 1 - how much sky is visible while the camera tilts. */
     turn(view) { live = view; dirty = true; },
     colors(list) { inks = inksOf(list); dirty = true; },

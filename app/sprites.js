@@ -12,10 +12,10 @@ export const PITCH = { side: .12, three: .5, top: 1 }, FPS = { 4: 5, 6: 8, 8: 10
 const breath = () => new Promise((ok) => { setTimeout(ok); });
 
 export function createSprites(stage, { stand, eye, gaze = 1, calm = [] }) {
-  let look, pitch, ppm, palette, fine;
+  let look, pitch, ppm, palette, fine, known;
   /** Look settings. After them the previous frames are no longer valid. The colors always come from the same shot: size and camera don't change them. */
   function set(next) {
-    look = { ...next }; pitch = PITCH[look.view]; fine = grain(look.size); fine.pad = fine.line + Math.ceil(look.size / 96); stage.wear(look.gear); stage.head(look.head);
+    known = new Map(); look = { ...next }; pitch = PITCH[look.view]; fine = grain(look.size); fine.pad = fine.line + Math.ceil(look.size / 96); stage.wear(look.gear); stage.head(look.head);
     const still = stage.poser.single(stand, 1, true), fair = stage.scale(64, PITCH.three), box = stage.cell(still, SIDES.map((_, i) => yaw(i)), PITCH.three, fair);
     palette = makePalette([1, 3, 6].flatMap((i) => stage.shoot(still, yaw(i), PITCH.three, fair, box, false, { ss: 4, keep: true })), look.colors, { eye, only: look.only });
     ppm = stage.scale(look.size, pitch);
@@ -46,6 +46,16 @@ export function createSprites(stage, { stand, eye, gaze = 1, calm = [] }) {
     const done = await finish(raw); if (!done || !apart) return done && done.map((f) => ({ ...f, body: f.px }));
     const bare = await finish(naked); return bare && bare.map((f, i) => ({ ...done[i], ...split(done[i], f, size.w, size.h) }));
   }
+  /** The size of one frame for several animations together: [{ id, list }, …]. It takes a while, so it goes in parts, and each animation is measured once. */
+  async function common(clips, sides, alive) {
+    const whole = { side: 0, top: -9e9, low: 9e9 }, grow = (to, e) => { to.side = Math.max(to.side, e.side); to.top = Math.max(to.top, e.top); to.low = Math.min(to.low, e.low); }; let t = performance.now();
+    for (const { id, list } of clips) {
+      const key = `${id} ${list.length} ${sides}`; let got = known.get(key);
+      if (!got) { got = { side: 0, top: -9e9, low: 9e9 }; const mine = known; for (let i = 0; i < list.length; i += 12) { grow(got, stage.extent(list.slice(i, i + 12), sides.map(yaw), pitch, look.shadow)); if (performance.now() - t > 12) { await breath(); if (!alive() || mine !== known) return null; t = performance.now(); } } known.set(key, got); }
+      grow(whole, got);
+    }
+    return stage.around(whole, ppm, fine.pad);
+  }
   /** One size for several camera tilts: the largest of each. A dozen poses is enough for a long animation. */
   const some = (list) => list.filter((_, i) => i % Math.ceil(list.length / 12) === 0), dense = (lean) => stage.scale(look.size, lean);
   const widest = (boxes) => { const most = (f) => Math.max(...boxes.map(f)), foot = most((b) => b.foot); return { w: most((b) => b.w), h: Math.ceil((most((b) => b.h - b.foot) + foot) / 8) * 8, foot }; };
@@ -66,5 +76,5 @@ export function createSprites(stage, { stand, eye, gaze = 1, calm = [] }) {
   }
   /** How many screen pixels the animal travels in a second at a speed in meters: right and down. */
   const travel = (speed, side, lean = pitch) => [-Math.sin(yaw(side)) * speed * ppm, Math.cos(yaw(side)) * Math.sin(lean) * speed * ppm];
-  return { set, frames, box, draw, turntable, room, views, travel, pace: (speed) => Math.round(Math.abs(speed) * ppm), tilt: () => Math.sin(pitch), spot: (p, side, size) => [size.w / 2 + (p.x * Math.cos(yaw(side)) - p.z * Math.sin(yaw(side))) * ppm, size.h - size.foot + ((p.x * Math.sin(yaw(side)) + p.z * Math.cos(yaw(side))) * Math.sin(pitch) - p.y * Math.cos(pitch)) * ppm] };
+  return { set, frames, box, common, draw, turntable, room, views, travel, pace: (speed) => Math.round(Math.abs(speed) * ppm), tilt: () => Math.sin(pitch), spot: (p, side, size) => [size.w / 2 + (p.x * Math.cos(yaw(side)) - p.z * Math.sin(yaw(side))) * ppm, size.h - size.foot + ((p.x * Math.sin(yaw(side)) + p.z * Math.cos(yaw(side))) * Math.sin(pitch) - p.y * Math.cos(pitch)) * ppm] };
 }

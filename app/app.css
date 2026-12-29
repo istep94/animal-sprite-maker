@@ -44,7 +44,7 @@ input[type=color]::-webkit-color-swatch-wrapper { padding:0; } input[type=color]
 #hint { position:absolute; left:var(--gap); bottom:var(--gap); font-size:.8125rem; font-weight:700; pointer-events:none; }
 #real { position:absolute; right:var(--gap); bottom:var(--gap); pointer-events:none; } #real canvas { display:block; margin-left:auto; image-rendering:pixelated; border-radius:.375rem; box-shadow:0 0 0 .125rem var(--card); } #real figcaption { margin-top:.25rem; font-size:.75rem; font-weight:700; text-align:right; }
 #wait { position:absolute; left:1rem; right:1rem; top:44%; text-align:center; font-size:1.125rem; font-weight:800; pointer-events:none; overflow-wrap:anywhere; }
-#stage :is(#wait, #hint, figcaption) { color:var(--night); } #stage.dark :is(#wait, #hint, figcaption) { color:var(--ink); }
+#stage :is(#wait, #hint, figcaption) { color:var(--night); } #stage:is(.dark, .empty) :is(#wait, #hint, figcaption) { color:var(--ink); } #stage.empty #real { visibility:hidden; }
 
 /* The bar under the field: only how you look at the animal, nothing here changes the file but the side */
 #view { grid-area:view; position:relative; z-index:2; display:flex; align-items:center; gap:.25rem; padding:0 .625rem; border-top:.0625rem solid var(--edge); } .gap { width:.0625rem; height:1.25rem; margin:0 .25rem; background:var(--edge); } #far, #close { padding:0; } .short { display:none; }

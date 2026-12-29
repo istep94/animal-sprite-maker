@@ -39,7 +39,7 @@ const state = { animal: oneOf(kept.animal, ANIMALS.map((a) => a.id), ANIMALS[0].
 let styled = 0;                             // how many times the look has changed: it tells when a camera tilt is no longer needed
 let animal, mine, stage, sprites, steps, palette, library, items, item, coat, picked, own = null, land = null, ours = state.animal, turn = 0, called = 0;
 const ready = new Map(), only = () => colorsOf(state.look.palette, state.swatch.map(rgb)), look = (m = mine) => ({ ...state.look, only: only(), gear: m.gear, head: m.head, ...(m.colors && { colors: m.colors }) }), keep = () => { if (mine) { looks.changed(touched(animal, state, mine)); const n = Math.max(1, picked.size); $('many').textContent = n; $('many').nextElementSibling.textContent = n > 1 ? ' animations' : ' animation'; } const { own: ownOnes, what, ...rest } = state, { own: _, ...animals } = ownOnes; remember({ ...rest, folded: [...state.folded], animal: ours, own: animals }); measure(); };
-const wait = (text) => { $('wait').hidden = !text; $('wait').textContent = text ?? ''; }, bar = (done) => { $('film').classList.toggle('busy', done !== undefined); $('film').style.setProperty('--done', done ?? 0); };
+const wait = (text) => { if (!text) $('stage').classList.remove('empty'); $('wait').hidden = !text; $('wait').textContent = text ?? ''; }, bar = (done) => { $('film').classList.toggle('busy', done !== undefined); $('film').style.setProperty('--done', done ?? 0); };
 const oops = (text) => { $('oops').hidden = !text; $('oops').firstChild.textContent = text ?? ''; };
 
 const free = () => { const air = .75 * rem(), { clientWidth: w, clientHeight: h } = $('stage'); return { x: 0, y: air, w, h: h - 2 * air }; };

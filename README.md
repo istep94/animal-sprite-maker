@@ -16,6 +16,16 @@ https://istep94.itch.io/animal-sprite-maker
 - Save an .aseprite file with layers, tags and footstep notes. You can also save PNG + JSON in Aseprite's format, a Godot 4 scene or a GIF.
 - See the frames before you save them. Undo and redo cover the animal, its look and the animations you check.
 
+## Use the animals inside Aseprite
+
+![In Aseprite, one click on Insert adds a howling wolf to a night meadow](docs/aseprite.gif)
+
+There's also a free, unofficial extension for Aseprite 1.3 or newer (sold separately). It inserts any of the 54 animals into your open drawing on new layers with tags and frame timing. Your artwork stays intact.
+
+Download the extension from https://istep94.itch.io/animal-sprite-maker
+
+This repository doesn't include the extension code or its animals. I've only tested the extension on Windows. To open your own 3D models, use the browser tool.
+
 ## Run it
 
 You'll need [Node.js](https://nodejs.org) 20 or newer. There's nothing to build.
